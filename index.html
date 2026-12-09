@@ -1,0 +1,360 @@
+              <th style="border:1px solid #0f172a;padding:6px;width:9%;">Situação</th>
+                <th style="border:1px solid #0f172a;padding:6px;width:10%;">Acertos</th>
+                <th style="border:1px solid #0f172a;padding:6px;width:14%;">Nota Final</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+
+          <div style="margin-top:12px;padding-top:8px;border-top:1px solid #cbd5e1;font-size:9px;color:#475569;">
+            ${escapeHTML(APP_VERSION)} • ${escapeHTML(APP_CREDITS)}
+          </div>
+        </div>
+      `;
+    }
+
+    // ---------- IMPRESSÃO / PDF / CSV DO RELATÓRIO DA TURMA ----------
+
+    function printClassResults() {
+      const act = getActiveActivity();
+      if (!act) return;
+      const html = buildClassReportPrintHTML(act);
+      runDirectPrint(html);
+    }
+
+    function downloadClassResultsPDF() {
+      const act = getActiveActivity();
+      if (!act) return;
+      const sorted = getSortedStudentsForReport(act);
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+      // Cabeçalho
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(13);
+      doc.text(`${APP_NAME} — RELATÓRIO DE RESULTADOS`, 12, 16);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9.5);
+      doc.text(`Escola: ${act.school}`, 12, 23);
+      doc.text(`Turma: ${act.className} | Disciplina: ${act.subject}`, 12, 28);
+      doc.text(`Avaliação: ${act.title} | Data: ${act.date}`, 12, 33);
+      doc.line(12, 36, 198, 36);
+
+      // Cabeçalho da tabela
+      let y = 42;
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9);
+      doc.text('Pos.', 12, y);
+      doc.text('N.°', 22, y);
+      doc.text('Nome do Aluno', 36, y);
+      doc.text('Situação', 120, y);
+      doc.text('Acertos', 148, y);
+      doc.text('Nota', 178, y);
+      doc.line(12, y + 2, 198, y + 2);
+      y += 8;
+
+      doc.setFont('helvetica', 'normal');
+      sorted.forEach((st, idx) => {
+        if (y > 275) {
+          addPdfFooter(doc);
+          doc.addPage();
+          y = 18;
+        }
+        const hits = (st.answers || []).filter((a, i) => a === act.answerKey[i]).length;
+        const scoreVal = st.corrected ? Number(st.score).toFixed(1) : '0.0';
+        const color = getGradeColorStyle(scoreVal);
+
+        doc.text(String(idx + 1) + 'º', 12, y);
+        doc.text(String(st.num), 22, y);
+        doc.text(String(st.name).slice(0, 42), 36, y);
+        doc.text(String(st.status || 'Ativo').slice(0, 12), 120, y);
+        doc.text(st.corrected ? `${hits}/${act.questionCount}` : 'Pendente', 148, y);
+
+        // Bloco colorido com a nota
+        const rgb = color.bg.match(/\d+/g).map(Number);
+        doc.setFillColor(rgb[0], rgb[1], rgb[2]);
+        doc.rect(174, y - 4, 22, 6, 'F');
+        const textRgb = color.fg === '#ffffff' ? [255, 255, 255] : [15, 23, 42];
+        doc.setTextColor(textRgb[0], textRgb[1], textRgb[2]);
+        doc.text(st.corrected ? scoreVal : '—', 185, y, { align: 'center' });
+        doc.setTextColor(0, 0, 0);
+
+        y += 8;
+      });
+
+      addPdfFooter(doc);
+      doc.save(`relatorio_turma_${sanitizeFileName(act.title)}.pdf`);
+    }
+
+    function downloadClassResultsCSV() {
+      const act = getActiveActivity();
+      if (!act) return;
+      const sorted = getSortedStudentsForReport(act);
+
+      let csv = '\uFEFFPosição;N.°;Nome;Situação;Acertos;Total;Nota\n';
+      sorted.forEach((st, idx) => {
+        const hits = (st.answers || []).filter((a, i) => a === act.answerKey[i]).length;
+        const linha = [
+          `${idx + 1}º`,
+          st.num,
+          st.name,
+          st.status || 'Ativo',
+          st.corrected ? String(hits) : '',
+          String(act.questionCount),
+          st.corrected ? Number(st.score).toFixed(1) : ''
+        ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(';');
+        csv += linha + '\n';
+      });
+
+      csv += `\n"${APP_VERSION} • ${APP_CREDITS}"\n`;
+      triggerFileDownload(`relatorio_turma_${sanitizeFileName(act.title)}.csv`, csv, 'text/csv;charset=utf-8;');
+    }
+
+    // ---------- ANALYTICS POR QUESTÃO: IMPRESSÃO / PDF / CSV ----------
+
+    function buildAnalyticsPrintHTML(act) {
+      const analytics = computeQuestionAnalytics(act);
+      const letters = OPTION_LETTERS.slice(0, act.optionCount);
+
+      const rows = analytics.map(q => {
+        const distText = letters.map(l => `${l}:${q.counts[l]}`).join(' · ');
+        return `
+          <tr>
+            <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;font-weight:700;">Q${String(q.qNum).padStart(2, '0')}</td>
+            <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;font-weight:700;">${escapeHTML(q.official)}</td>
+            <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;">${q.hits} (${q.hitRate}%)</td>
+            <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;">${q.errors} (${q.errorRate}%)</td>
+            <td style="border:1px solid #cbd5e1;padding:6px;font-size:9px;">${escapeHTML(distText)}</td>
+            <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;">${escapeHTML(q.topDistractor)}</td>
+            <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;font-weight:700;">${escapeHTML(q.diagnosis)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      return `
+        <div class="a4-sheet">
+          <div style="border-bottom:2px solid #0f172a;padding-bottom:8px;margin-bottom:10px;">
+            <div style="font-size:15px;font-weight:800;">${escapeHTML(APP_NAME)} — ANALYTICS POR QUESTÃO</div>
+            <div style="font-size:10.5px;color:#334155;margin-top:2px;">
+              <strong>Escola:</strong> ${escapeHTML(act.school)} • <strong>Turma:</strong> ${escapeHTML(act.className)} • <strong>Disciplina:</strong> ${escapeHTML(act.subject)}
+            </div>
+            <div style="font-size:10.5px;color:#334155;">
+              <strong>Avaliação:</strong> ${escapeHTML(act.title)} • <strong>Data:</strong> ${escapeHTML(act.date)}
+            </div>
+          </div>
+          <table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:10px;">
+            <thead>
+              <tr style="background:#0f172a;color:#ffffff;">
+                <th style="border:1px solid #0f172a;padding:6px;width:7%;">Q</th>
+                <th style="border:1px solid #0f172a;padding:6px;width:7%;">Gab.</th>
+                <th style="border:1px solid #0f172a;padding:6px;width:12%;">Acertos</th>
+                <th style="border:1px solid #0f172a;padding:6px;width:12%;">Erros</th>
+                <th style="border:1px solid #0f172a;padding:6px;width:32%;">Distribuição</th>
+                <th style="border:1px solid #0f172a;padding:6px;width:15%;">Distrator</th>
+                <th style="border:1px solid #0f172a;padding:6px;width:15%;">Diagnóstico</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+          <div style="margin-top:12px;padding-top:8px;border-top:1px solid #cbd5e1;font-size:9px;color:#475569;">
+            ${escapeHTML(APP_VERSION)} • ${escapeHTML(APP_CREDITS)}
+          </div>
+        </div>
+      `;
+    }
+
+    function printQuestionAnalytics() {
+      const act = getActiveActivity();
+      if (!act) return;
+      runDirectPrint(buildAnalyticsPrintHTML(act));
+    }
+
+    function downloadQuestionAnalyticsPDF() {
+      const act = getActiveActivity();
+      if (!act) return;
+      const analytics = computeQuestionAnalytics(act);
+      const letters = OPTION_LETTERS.slice(0, act.optionCount);
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(13);
+      doc.text(`${APP_NAME} — ANALYTICS POR QUESTÃO`, 12, 16);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9.5);
+      doc.text(`Escola: ${act.school}`, 12, 23);
+      doc.text(`Turma: ${act.className} | Disciplina: ${act.subject}`, 12, 28);
+      doc.text(`Avaliação: ${act.title} | Data: ${act.date}`, 12, 33);
+      doc.line(12, 36, 198, 36);
+
+      let y = 42;
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9);
+      doc.text('Q', 12, y);
+      doc.text('Gab.', 22, y);
+      doc.text('Acertos', 34, y);
+      doc.text('Erros', 58, y);
+      doc.text('Distribuição', 80, y);
+      doc.text('Distrator', 146, y);
+      doc.text('Diagnóstico', 174, y);
+      doc.line(12, y + 2, 198, y + 2);
+      y += 8;
+
+      doc.setFont('helvetica', 'normal');
+      analytics.forEach(q => {
+        if (y > 275) {
+          addPdfFooter(doc);
+          doc.addPage();
+          y = 18;
+        }
+        const distText = letters.map(l => `${l}:${q.counts[l]}`).join(' ');
+        doc.text('Q' + String(q.qNum).padStart(2, '0'), 12, y);
+        doc.text(String(q.official), 22, y);
+        doc.text(`${q.hits} (${q.hitRate}%)`, 34, y);
+        doc.text(`${q.errors} (${q.errorRate}%)`, 58, y);
+        doc.text(distText.slice(0, 32), 80, y);
+        doc.text(String(q.topDistractor).slice(0, 14), 146, y);
+        doc.text(String(q.diagnosis).slice(0, 18), 174, y);
+        y += 7;
+      });
+
+      addPdfFooter(doc);
+      doc.save(`analytics_questoes_${sanitizeFileName(act.title)}.pdf`);
+    }
+
+    function downloadQuestionAnalyticsCSV() {
+      const act = getActiveActivity();
+      if (!act) return;
+      const analytics = computeQuestionAnalytics(act);
+      const letters = OPTION_LETTERS.slice(0, act.optionCount);
+
+      const header = ['Questão', 'Gabarito', 'Acertos', 'TaxaAcerto%', 'Erros', 'TaxaErro%', 'Distribuição', 'PrincipalDistrator', 'Diagnóstico'];
+      let csv = '\uFEFF' + header.join(';') + '\n';
+
+      analytics.forEach(q => {
+        const dist = letters.map(l => `${l}:${q.counts[l]}`).join(' | ');
+        const row = [
+          'Q' + String(q.qNum).padStart(2, '0'),
+          q.official,
+          q.hits,
+          q.hitRate,
+          q.errors,
+          q.errorRate,
+          dist,
+          q.topDistractor,
+          q.diagnosis
+        ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(';');
+        csv += row + '\n';
+      });
+
+      csv += `\n"${APP_VERSION} • ${APP_CREDITS}"\n`;
+      triggerFileDownload(`analytics_questoes_${sanitizeFileName(act.title)}.csv`, csv, 'text/csv;charset=utf-8;');
+    }
+
+    // ---------- EXCLUSÃO DE ATIVIDADE ----------
+
+    function openDeleteActivityModal() {
+      const act = getActiveActivity();
+      if (!act) return;
+      const text = document.getElementById('delete-modal-text');
+      if (text) {
+        text.textContent = `Tem certeza que deseja excluir permanentemente a avaliação "${act.title}" (${act.className})? Esta ação removerá todos os alunos, notas e analytics vinculados e não pode ser desfeita.`;
+      }
+      const modal = document.getElementById('delete-modal');
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function closeDeleteActivityModal() {
+      const modal = document.getElementById('delete-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function confirmDeleteActivity() {
+      const act = getActiveActivity();
+      if (!act) {
+        closeDeleteActivityModal();
+        return;
+      }
+      state.activities = state.activities.filter(a => a.id !== act.id);
+      state.pendingReview = null;
+      state.preparePageIndex = 0;
+
+      if (state.activities.length > 0) {
+        state.activeActivityId = state.activities[0].id;
+      } else {
+        state.activeActivityId = null;
+      }
+
+      closeDeleteActivityModal();
+      renderActivitySelector();
+      navigateTo('dashboard');
+    }
+
+    // ---------- UTILITÁRIOS FINAIS ----------
+
+    function triggerFileDownload(filename, content, mimeType) {
+      try {
+        const blob = new Blob([content], { type: mimeType || 'text/plain;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+      } catch (err) {
+        console.error('Falha ao gerar download:', err);
+        alert('Não foi possível gerar o arquivo. Verifique as permissões do navegador.');
+      }
+    }
+
+    function sanitizeFileName(name) {
+      return String(name || 'arquivo')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-zA-Z0-9_-]+/g, '_')
+        .replace(/^_+|_+$/g, '')
+        .toLowerCase()
+        .slice(0, 60) || 'arquivo';
+    }
+
+    function addPdfFooter(doc) {
+      doc.setFont('helvetica', 'italic');
+      doc.setFontSize(7.5);
+      doc.setTextColor(120, 120, 120);
+      doc.text(`${APP_NAME} • ${APP_VERSION}`, 12, 290);
+      doc.text(`${APP_CREDITS}`, 198, 290, { align: 'right' });
+      doc.setTextColor(0, 0, 0);
+    }
+
+    // ---------- BOOTSTRAP ----------
+
+    (function init() {
+      // Esc fecha modais
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeForgotModal();
+          closeDeleteActivityModal();
+        }
+      });
+
+      // Clique no backdrop fecha modais
+      document.querySelectorAll('.modal-backdrop').forEach(m => {
+        m.addEventListener('click', (e) => {
+          if (e.target === m) {
+            m.classList.add('hidden');
+          }
+        });
+      });
+
+      // Pré-preenche o seletor de atividade
+      renderActivitySelector();
+
+      // Se já houver usuário salvo (após login), restaura a sessão
+      // (não persistimos sessão por padrão; o login é sempre exigido)
+    })();
+  </script>
+</body>
+</html>
