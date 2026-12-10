@@ -1273,13 +1273,40 @@
         colsHTML += `<div style="flex:1;min-width:0;border:1px solid #cbd5e1;border-radius:5px;padding:4px 5px;background:#fff">${rows}</div>`;
       }
       
-      return `<div style="border:1.5px dashed #64748b;border-radius:8px;padding:10px 14px;background:#fff;position:relative;break-inside:avoid;page-break-inside:avoid;box-sizing:border-box; overflow:hidden;">
-        ${anchorSVG}
-        <div style="padding:0 6px">
+                function buildSingleStudentCardHTML(act, student, idx, perSheet) {
+      const valid = OPTION_LETTERS.slice(0, act.optionsCount);
+      const cols = act.columnsCount;
+      const perCol = Math.ceil(act.questionsCount / cols);
+      const qrPayload = `PROFQRCODE|${act.id}|${idx}|${student.number}`;
+      
+      // Tamanho do QR Code (Aumentado para leitura fácil)
+      const qrSize = perSheet===4?55:perSheet===2?65:80;
+      const bSize = perSheet===4?12:perSheet===2?14:16;
+      const fs = perSheet===4?8:perSheet===2?9:10;
+      
+      let colsHTML = '';
+      for (let c = 0; c < cols; c++) {
+        let rows = '';
+        for (let r = 0; r < perCol; r++) {
+          const qi = c*perCol + r; if (qi >= act.questionsCount) break;
+          const bubbles = valid.map(l => `<span style="display:inline-block;width:${bSize}px;height:${bSize}px;line-height:${bSize}px;border-radius:9999px;border:1.2px solid #0f172a;text-align:center;font-size:${fs-1}px;font-weight:700;color:#0f172a;margin-right:2px">${l}</span>`).join('');
+          rows += `<div style="display:flex;align-items:center;justify-content:space-between;padding:1.5px 0;border-bottom:1px dotted #e2e8f0"><span style="font-family:'JetBrains Mono',monospace;font-weight:800;font-size:${fs}px;color:#0f172a;margin-right:4px">${String(qi+1).padStart(2,'0')}</span><div style="white-space:nowrap">${bubbles}</div></div>`;
+        }
+        colsHTML += `<div style="flex:1;min-width:0;border:1px solid #cbd5e1;border-radius:5px;padding:4px 5px;background:#fff">${rows}</div>`;
+      }
+
+      // AQUI ESTÃO AS 4 ÂNCORAS PRETAS GRANDES
+      return `<div style="border:1.5px dashed #64748b;border-radius:8px;padding:8px 10px;background:#fff;position:relative;break-inside:avoid;page-break-inside:avoid;box-sizing:border-box">
+        <div style="position:absolute;top:2px;left:2px;width:24px;height:24px;background:#000;display:block;z-index:10;"></div>
+        <div style="position:absolute;top:2px;right:2px;width:24px;height:24px;background:#000;display:block;z-index:10;"></div>
+        <div style="position:absolute;bottom:2px;left:2px;width:24px;height:24px;background:#000;display:block;z-index:10;"></div>
+        <div style="position:absolute;bottom:2px;right:2px;width:24px;height:24px;background:#000;display:block;z-index:10;"></div>
+        
+        <div style="padding:0 10px">
           <table style="width:100%;border-collapse:collapse;table-layout:fixed;border-bottom:1.5px solid #0f172a;padding-bottom:4px;margin-bottom:6px">
             <tr>
               <td style="vertical-align:top;padding-right:6px">
-                <div style="font-size:8px;font-weight:800;text-transform:uppercase;color:#059669">PROF QR CODE (${APP_VERSION}) • FOLHA OMR</div>
+                <div style="font-size:8px;font-weight:800;text-transform:uppercase;color:#059669">${escapeHTML(APP_NAME)} (${APP_VERSION}) • Folha OMR</div>
                 <div style="font-size:${perSheet===4?'10px':'11.5px'};font-weight:800;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHTML(act.title)}</div>
                 <div style="font-size:8.5px;color:#334155">${escapeHTML(act.school)} • ${escapeHTML(act.subject)} • ${escapeHTML(act.className)} • ${formatDateBR(act.date)}</div>
                 <div style="margin-top:3px;font-size:${perSheet===4?'9.5px':'10.5px'};font-weight:700;color:#0f172a;background:#f1f5f9;padding:2px 6px;border-radius:4px;border:1px solid #cbd5e1">N.° ${escapeHTML(student.number)} — ${escapeHTML(student.name)}</div>
