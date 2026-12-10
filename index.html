@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#0f172a" />
   <title>Prof Qr Code — v2.3.0</title>
 
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdn.tailwindcss.com/3.4.16"></script>
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
@@ -1174,21 +1175,50 @@
     }
     function renderPreparePreviewArea() { const act = getActiveActivity(); const area = document.getElementById('printable-area'); if (!act || !area) return; area.innerHTML = state.prepareTab === 'roster' ? buildRosterHTML(act) : buildPackedSheetsHTML(act); refreshIcons(); }
     function savePrepareCSV() { const act = getActiveActivity(); if (!act) return; let csv = '\uFEFFN.°;Nome;Situação\n'; act.students.forEach(s => { csv += [s.number, s.name, s.status].map(v => `"${String(v).replace(/"/g,'""')}"`).join(';') + '\n'; }); triggerFileDownload(`lista_${sanitizeFileName(act.title)}.csv`, csv, 'text/csv;charset=utf-8;'); showToast('CSV baixado!', 'success'); }
-    function savePreparePDF() {
-      const act = getActiveActivity(); if (!act) return; const { jsPDF } = window.jspdf; const doc = new jsPDF({ orientation:'portrait', unit:'mm', format:'a4' });
-      doc.setFont('helvetica','bold'); doc.setFontSize(13); doc.text(`${APP_NAME} — Gabaritos`, 12, 16); doc.setFont('helvetica','normal'); doc.setFontSize(9.5); doc.text(`Escola: ${act.school}`, 12, 23); doc.text(`Turma: ${act.className} | Disciplina: ${act.subject}`, 12, 28); doc.text(`Avaliação: ${act.title} | Data: ${formatDateBR(act.date)}`, 12, 33); doc.line(12, 36, 198, 36);
-      let y = 44; doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.text('N.°', 12, y); doc.text('Nome', 24, y); doc.text('Situação', 150, y); y += 6; doc.setFont('helvetica','normal');
-      act.students.forEach(s => { if (y > 275) { addPdfFooter(doc); doc.addPage(); y = 18; } doc.text(String(s.number), 12, y); doc.text(String(s.name).slice(0,60), 24, y); doc.text(String(s.status), 150, y); y += 6; });
-      addPdfFooter(doc); doc.save(`gabaritos_${sanitizeFileName(act.title)}.pdf`); showToast('PDF baixado!', 'success');
+        function savePreparePDF() {
+      const act = getActiveActivity(); 
+      if (!act) return; 
+      
+      // Pega o HTML exato que está na tela
+      const area = document.getElementById('printable-area');
+      if (!area) return;
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+      // Usa o html() do jsPDF para "fotografar" a tela, mantendo os quadrados e o QR Code
+      doc.html(area, {
+        callback: function (doc) {
+          doc.save(`gabaritos_${sanitizeFileName(act.title)}.pdf`);
+          showToast('PDF baixado com sucesso!', 'success');
+        },
+        x: 0,
+        y: 0,
+        width: 210, // Largura A4
+        windowWidth: 800, // Escala de renderização
+        autoPaging: 'text'
+      });
     }
     function addPdfFooter(doc) { const pageH = doc.internal.pageSize.getHeight(); doc.setFont('helvetica','italic'); doc.setFontSize(7.5); doc.setTextColor(120,120,120); doc.text(`${APP_NAME} • ${APP_VERSION}`, 12, pageH-8); doc.text(`${APP_CREDITS}`, 198, pageH-8, { align:'right' }); doc.setTextColor(0,0,0); }
     function openPrintCenter(ctx) { state.printContext = ctx || 'prepare'; const m = document.getElementById('print-center-modal'); m.classList.remove('hidden'); m.classList.add('flex'); refreshIcons(); }
     function closePrintCenter() { const m = document.getElementById('print-center-modal'); m.classList.add('hidden'); m.classList.remove('flex'); }
-    function executePrintCenter() {
-      const act = getActiveActivity(); if (!act) { closePrintCenter(); return; } let html = '';
-      if (state.printContext === 'prepare') html = state.prepareTab === 'roster' ? buildRosterHTML(act) : buildPackedSheetsHTML(act); else if (state.printContext === 'reports') html = buildClassReportPrintHTML(act); else html = buildAnalyticsPrintHTML(act);
-      closePrintCenter(); runDirectPrint(html);
+        function executePrintCenter() {
+      const act = getActiveActivity(); 
+      if (!act) { closePrintCenter(); return; }
+      
+      // Força a aba de gabaritos para garantir que o layout com os quadrados pretos seja o selecionado
+      if (state.printContext === 'prepare') {
+         state.prepareTab = 'sheets';
+         renderPreparePreviewArea(); // Atualiza a tela com o HTML que tem os quadrados
+      }
+      
+      closePrintCenter();
+      
+      // Em vez de tentar montar um texto, usa o HTML visual da tela para imprimir
+      const areaParaImprimir = document.getElementById('printable-area').innerHTML;
+      runDirectPrint(areaParaImprimir);
     }
+
     function executeDownloadPDFFromModal() { closePrintCenter(); if (state.printContext === 'prepare') savePreparePDF(); else if (state.printContext === 'reports') downloadReportPDF(); else downloadQuestionAnalyticsPDF(); }
 
     function renderOMRModule() {
