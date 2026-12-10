@@ -47,6 +47,86 @@
     @keyframes scan { 0%,100%{top:10%;opacity:.4} 50%{top:90%;opacity:1} }
     .badge-live { animation: pulse 1.6s ease-in-out infinite; }
     @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.55} }
+
+    /* ============================================================
+       PROPOSTA 2: PALCO INTERATIVO (HERO STAGE) — MOBILE & DESKTOP
+       ============================================================ */
+    .hero-ambient-orb {
+      animation: heroOrbFloat 9s ease-in-out infinite alternate;
+      will-change: transform, opacity;
+    }
+    .hero-ambient-orb-2 {
+      animation: heroOrbFloat 11s ease-in-out infinite alternate-reverse;
+      will-change: transform, opacity;
+    }
+    @keyframes heroOrbFloat {
+      0% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.22; }
+      100% { transform: translate3d(18px, -14px, 0) scale(1.08); opacity: 0.36; }
+    }
+
+    .stage-chips-bar {
+      display: flex;
+      gap: 0.5rem;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      padding-bottom: 2px;
+    }
+    .stage-chips-bar::-webkit-scrollbar { display: none; }
+
+    .stage-chip {
+      flex: 0 0 auto;
+      transition: transform 0.16s ease, background-color 0.22s ease, border-color 0.22s ease, color 0.22s ease, box-shadow 0.22s ease;
+      will-change: transform;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .stage-chip:active {
+      transform: scale(0.96);
+    }
+    .stage-chip.active {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: rgba(52, 211, 153, 0.7);
+      color: #ffffff;
+      box-shadow: 0 6px 20px -6px rgba(16, 185, 129, 0.45);
+    }
+
+    .stage-panel-anim {
+      transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1), transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: opacity, transform;
+    }
+    .stage-panel-anim.is-switching {
+      opacity: 0;
+      transform: translate3d(0, 8px, 0) scale(0.985);
+    }
+
+    .stage-visual-card {
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, background-color 0.3s ease;
+      will-change: transform;
+    }
+
+    .stage-laser-beam {
+      animation: stageLaserSweep 2.6s ease-in-out infinite;
+      will-change: transform, opacity;
+    }
+    @keyframes stageLaserSweep {
+      0%, 100% { transform: translateY(0px); opacity: 0.35; }
+      50% { transform: translateY(72px); opacity: 1; }
+    }
+
+    .stage-bar-fill {
+      transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .hero-ambient-orb, .hero-ambient-orb-2, .stage-laser-beam, .scan-line, .badge-live {
+        animation: none !important;
+      }
+      .stage-panel-anim, .stage-chip, .stage-visual-card, .stage-bar-fill {
+        transition: none !important;
+      }
+    }
+
     @supports (padding: env(safe-area-inset-top)) {
       body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
       header.sticky { padding-top: env(safe-area-inset-top); }
@@ -216,12 +296,19 @@
     </div>
   </div>
 
+  <!-- ============================================================
+       TELA INICIAL (LOGIN + PROPOSTA 2: HERO PALCO INTERATIVO)
+       ============================================================ -->
   <div id="view-login" class="min-h-screen flex flex-col lg:flex-row w-full">
-    <div class="lg:w-1/2 bg-gradient-to-br from-navy-900 via-navy-800 to-slate-900 text-white p-6 sm:p-10 lg:p-14 flex flex-col justify-between relative overflow-hidden">
-      <div class="absolute -right-24 -top-24 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl"></div>
+    <div class="lg:w-1/2 bg-gradient-to-br from-navy-900 via-navy-800 to-slate-900 text-white p-6 sm:p-10 lg:p-12 flex flex-col justify-between relative overflow-hidden">
+      <!-- Luzes ambientes suaves e leves para mobile e desktop -->
+      <div class="hero-ambient-orb pointer-events-none absolute -right-24 -top-24 w-80 sm:w-96 h-80 sm:h-96 bg-emerald-500/20 rounded-full blur-3xl"></div>
+      <div class="hero-ambient-orb-2 pointer-events-none absolute -left-24 -bottom-24 w-72 sm:w-80 h-72 sm:h-80 bg-indigo-500/20 rounded-full blur-3xl"></div>
+
+      <!-- Cabeçalho da marca -->
       <div class="relative z-10 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
-          <div class="w-11 h-11 rounded-xl bg-emerald-500 flex items-center justify-center shadow-lg"><i data-lucide="qr-code" class="w-6 h-6 text-white"></i></div>
+          <div class="w-11 h-11 rounded-xl bg-emerald-500 flex items-center justify-center shadow-lg shadow-emerald-500/25"><i data-lucide="qr-code" class="w-6 h-6 text-white"></i></div>
           <div>
             <span class="font-extrabold text-xl">Prof <span class="text-emerald-400">Qr Code</span></span>
             <span class="block text-[11px] uppercase tracking-widest text-slate-400">Avaliação & Leitura Óptica</span>
@@ -231,16 +318,75 @@
           <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> v2.3.2
         </span>
       </div>
-      <div class="relative z-10 my-8 max-w-lg">
-        <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold leading-tight">Corrija gabaritos físicos pela câmera com OMR real.</h1>
-        <p class="text-slate-300 mt-3 text-sm sm:text-base">Gere folhas A4 com QR único, escaneie pela câmera com correção de perspectiva e análise por questão.</p>
-        <div class="grid grid-cols-3 gap-4 mt-6 pt-6 border-t border-white/10">
-          <div><p class="text-2xl font-bold text-emerald-400">OMR</p><p class="text-xs text-slate-400 mt-0.5">Leitura real</p></div>
-          <div><p class="text-2xl font-bold">A4</p><p class="text-xs text-slate-400 mt-0.5">Retrato</p></div>
-          <div><p class="text-2xl font-bold text-emerald-400">100%</p><p class="text-xs text-slate-400 mt-0.5">Por questão</p></div>
+
+      <!-- PROPOSTA 2: PALCO INTERATIVO (HERO STAGE) -->
+      <div id="hero-interactive-stage" class="relative z-10 my-6 sm:my-8 max-w-xl w-full space-y-4">
+        <!-- Barra de seletores/chips (deslizável no celular ao alcance do polegar) -->
+        <div class="flex items-center justify-between gap-2">
+          <div class="stage-chips-bar" role="tablist" aria-label="Modos da plataforma">
+            <button type="button" role="tab" aria-selected="true" data-stage-idx="0" onclick="selectHeroStage(0)" class="stage-chip active px-3.5 py-2 rounded-xl border border-white/15 bg-white/5 text-slate-300 hover:text-white text-xs font-semibold flex items-center gap-1.5">
+              <i data-lucide="printer" class="w-3.5 h-3.5 text-emerald-400"></i>
+              <span>1. Folhas A4 + QR</span>
+            </button>
+            <button type="button" role="tab" aria-selected="false" data-stage-idx="1" onclick="selectHeroStage(1)" class="stage-chip px-3.5 py-2 rounded-xl border border-white/15 bg-white/5 text-slate-300 hover:text-white text-xs font-semibold flex items-center gap-1.5">
+              <i data-lucide="camera" class="w-3.5 h-3.5 text-emerald-400"></i>
+              <span>2. Leitura OMR</span>
+            </button>
+            <button type="button" role="tab" aria-selected="false" data-stage-idx="2" onclick="selectHeroStage(2)" class="stage-chip px-3.5 py-2 rounded-xl border border-white/15 bg-white/5 text-slate-300 hover:text-white text-xs font-semibold flex items-center gap-1.5">
+              <i data-lucide="bar-chart-3" class="w-3.5 h-3.5 text-emerald-400"></i>
+              <span>3. Diagnóstico</span>
+            </button>
+          </div>
+          <button type="button" onclick="toggleHeroAutoPlay()" id="hero-autoplay-btn" class="px-2.5 py-2 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 text-slate-300 text-[11px] font-mono flex items-center gap-1 shrink-0" title="Pausar/Retomar rotação automática">
+            <span id="hero-autoplay-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="hero-autoplay-label" class="hidden sm:inline">Auto</span>
+          </button>
+        </div>
+
+        <!-- Barra de progresso sutil do palco -->
+        <div class="w-full h-1 bg-white/10 rounded-full overflow-hidden">
+          <div id="hero-stage-progress" class="h-full bg-gradient-to-r from-emerald-400 to-teal-300 transition-all duration-300" style="width:33.33%"></div>
+        </div>
+
+        <!-- Conteúdo dinâmico do palco (suporta toque / swipe horizontal no celular) -->
+        <div id="hero-stage-panel" class="stage-panel-anim space-y-4">
+          <div class="space-y-2">
+            <span id="stage-eyebrow" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-[11px] font-bold uppercase tracking-wider">
+              Etapa 01 • Preparação Inteligente
+            </span>
+            <h1 id="stage-title" class="text-2xl sm:text-3xl lg:text-4xl font-extrabold leading-tight">
+              Gere folhas A4 com QR único por aluno em segundos.
+            </h1>
+            <p id="stage-desc" class="text-slate-300 text-sm sm:text-base leading-relaxed">
+              Importe a lista da turma, configure o gabarito oficial com pesos e imprima até 4 cartões por folha A4 com âncoras ópticas.
+            </p>
+          </div>
+
+          <!-- Cartão visual interativo do palco -->
+          <div id="stage-visual-box" class="stage-visual-card rounded-2xl bg-white/[0.06] border border-white/15 backdrop-blur-md p-4 sm:p-5 shadow-2xl">
+            <!-- Renderizado dinamicamente via JS -->
+          </div>
+        </div>
+
+        <!-- Métricas dinâmicas do palco -->
+        <div class="grid grid-cols-3 gap-3 sm:gap-4 pt-3 border-t border-white/10">
+          <div>
+            <p id="stage-stat-1-val" class="text-xl sm:text-2xl font-extrabold text-emerald-400 transition-all">Até 4x</p>
+            <p id="stage-stat-1-lbl" class="text-[11px] sm:text-xs text-slate-400 mt-0.5">Economia de papel</p>
+          </div>
+          <div>
+            <p id="stage-stat-2-val" class="text-xl sm:text-2xl font-extrabold text-white transition-all">QR Único</p>
+            <p id="stage-stat-2-lbl" class="text-[11px] sm:text-xs text-slate-400 mt-0.5">Identificação auto</p>
+          </div>
+          <div>
+            <p id="stage-stat-3-val" class="text-xl sm:text-2xl font-extrabold text-emerald-400 transition-all">A4 / PDF</p>
+            <p id="stage-stat-3-lbl" class="text-[11px] sm:text-xs text-slate-400 mt-0.5">Pronto p/ imprimir</p>
+          </div>
         </div>
       </div>
-      <div class="relative z-10 pt-4 border-t border-white/10 flex justify-between text-xs text-slate-300">
+
+      <!-- Rodapé institucional -->
+      <div class="relative z-10 pt-4 border-t border-white/10 flex flex-wrap justify-between gap-2 text-xs text-slate-300">
         <span><strong>Prof. Eduardo Oliveira</strong> — em fase de testes</span>
         <span class="font-mono text-emerald-400">v2.3.2</span>
       </div>
@@ -405,8 +551,6 @@
     </header>
 
     <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8">
-      <!-- Módulos HTML (Dashboard, Gabarito, Impressão, OMR, Relatórios) mantidos idênticos -->
-      <!-- (Para economizar espaço na mensagem, o HTML dos módulos 2 a 6 é o mesmo do arquivo anterior) -->
       <section id="module-dashboard" class="space-y-6 fade-in">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
@@ -651,6 +795,10 @@
                 </div>
               </div>
               <div id="omr-review-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[360px] overflow-y-auto pr-1"></div>
+              <div class="pt-3 border-t border-slate-100 grid grid-cols-2 gap-2.5">
+                <button onclick="saveCurrentStudentScan()" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs flex items-center justify-center gap-1.5"><i data-lucide="check" class="w-4 h-4"></i> Salvar Nota</button>
+                <button onclick="nextStudentScan()" class="py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold text-xs flex items-center justify-center gap-1.5">Próximo <i data-lucide="arrow-right" class="w-4 h-4"></i></button>
+              </div>
             </div>
           </div>
         </div>
@@ -763,6 +911,222 @@
       activities: [],
       isEmbedded: false
     };
+
+    // ============================================================
+    // PROPOSTA 2: LÓGICA DO PALCO INTERATIVO NA PÁGINA INICIAL
+    // ============================================================
+    const HERO_STAGES = [
+      {
+        eyebrow: 'Etapa 01 • Preparação Inteligente',
+        title: 'Gere folhas A4 com QR único por aluno em segundos.',
+        desc: 'Importe a lista da turma, configure o gabarito oficial com pesos e imprima até 4 cartões por folha A4 com âncoras ópticas.',
+        stats: [
+          { val: 'Até 4x', lbl: 'Economia de papel' },
+          { val: 'QR Único', lbl: 'Identificação auto' },
+          { val: 'A4 / PDF', lbl: 'Pronto p/ imprimir' }
+        ],
+        visualHTML: `
+          <div class="flex items-center justify-between gap-3 pb-3 mb-3 border-b border-white/10">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-9 h-9 rounded-lg bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 font-mono text-xs font-bold shrink-0">QR</div>
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-white truncate">9º Ano B • Matemática</p>
+                <p class="text-[11px] text-slate-400 truncate">N.° 01 — Ana Beatriz Souza</p>
+              </div>
+            </div>
+            <span class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 font-mono text-[10px] font-bold shrink-0">4/folha</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5 text-xs">
+            <div class="p-2.5 rounded-xl bg-slate-950/60 border border-white/10 space-y-1.5">
+              <div class="flex items-center justify-between"><span class="font-mono text-slate-400 text-[11px]">Q01</span><div class="flex gap-1"><span class="w-4 h-4 rounded-full bg-emerald-500 text-slate-950 font-bold text-[9px] flex items-center justify-center">A</span><span class="w-4 h-4 rounded-full border border-slate-600 text-slate-400 text-[9px] flex items-center justify-center">B</span><span class="w-4 h-4 rounded-full border border-slate-600 text-slate-400 text-[9px] flex items-center justify-center">C</span><span class="w-4 h-4 rounded-full border border-slate-600 text-slate-400 text-[9px] flex items-center justify-center">D</span></div></div>
+              <div class="flex items-center justify-between"><span class="font-mono text-slate-400 text-[11px]">Q02</span><div class="flex gap-1"><span class="w-4 h-4 rounded-full border border-slate-600 text-slate-400 text-[9px] flex items-center justify-center">A</span><span class="w-4 h-4 rounded-full border border-slate-600 text-slate-400 text-[9px] flex items-center justify-center">B</span><span class="w-4 h-4 rounded-full bg-emerald-500 text-slate-950 font-bold text-[9px] flex items-center justify-center">C</span><span class="w-4 h-4 rounded-full border border-slate-600 text-slate-400 text-[9px] flex items-center justify-center">D</span></div></div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-950/60 border border-white/10 flex flex-col justify-between">
+              <div class="flex items-center justify-between text-[11px]"><span class="text-slate-400">Âncoras</span><span class="text-emerald-400 font-mono font-bold">4 cantos OK</span></div>
+              <div class="flex items-center justify-between text-[11px]"><span class="text-slate-400">Pesos</span><span class="text-white font-mono font-bold">Customizável</span></div>
+            </div>
+          </div>
+        `
+      },
+      {
+        eyebrow: 'Etapa 02 • Visão Computacional Real',
+        title: 'Corrija gabaritos físicos pela câmera com OMR real.',
+        desc: 'Aponte o celular ou envie uma foto: o sistema lê o QR Code do aluno, detecta as 4 âncoras com OpenCV e calcula a nota na hora.',
+        stats: [
+          { val: 'OpenCV', lbl: 'Contornos reais' },
+          { val: 'jsQR', lbl: 'Leitura instantânea' },
+          { val: 'Mobile', lbl: 'Câmera ou foto' }
+        ],
+        visualHTML: `
+          <div class="relative rounded-xl bg-slate-950/80 border border-emerald-400/30 p-3 overflow-hidden">
+            <div class="stage-laser-beam pointer-events-none absolute left-3 right-3 top-2 h-0.5 bg-gradient-to-r from-transparent via-emerald-400 to-transparent"></div>
+            <div class="flex items-center justify-between text-[11px] mb-2">
+              <span class="inline-flex items-center gap-1.5 text-emerald-300 font-mono"><span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> QR: PROFQRCODE|01</span>
+              <span class="px-2 py-0.5 rounded bg-emerald-500 text-slate-950 font-bold">Nota: 9.0</span>
+            </div>
+            <div class="grid grid-cols-5 gap-1.5 text-center font-mono text-[11px]">
+              <div class="p-1.5 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300">Q1: A ✓</div>
+              <div class="p-1.5 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300">Q2: C ✓</div>
+              <div class="p-1.5 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300">Q3: B ✓</div>
+              <div class="p-1.5 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-300">Q4: A !</div>
+              <div class="p-1.5 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300">Q5: E ✓</div>
+            </div>
+          </div>
+        `
+      },
+      {
+        eyebrow: 'Etapa 03 • Analytics Pedagógico',
+        title: 'Identifique acertos, erros e distratores por questão.',
+        desc: 'Visualize o ranking da turma por faixa de desempenho e exporte relatórios consolidados em PDF ou CSV com um toque.',
+        stats: [
+          { val: '100%', lbl: 'Por questão' },
+          { val: 'Distrator', lbl: 'Análise de erro' },
+          { val: 'CSV / PDF', lbl: 'Exportação rápida' }
+        ],
+        visualHTML: `
+          <div class="space-y-2.5 text-xs">
+            <div>
+              <div class="flex justify-between text-[11px] mb-1">
+                <span class="font-mono text-slate-300">Q01 • Gabarito (A)</span>
+                <span class="text-emerald-400 font-bold">88% acertos</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-slate-950/70 overflow-hidden">
+                <div class="stage-bar-fill h-full bg-emerald-400 rounded-full" style="width:88%"></div>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px] mb-1">
+                <span class="font-mono text-slate-300">Q04 • Distrator (C)</span>
+                <span class="text-amber-300 font-bold">42% acertos • Atenção</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-slate-950/70 overflow-hidden">
+                <div class="stage-bar-fill h-full bg-amber-400 rounded-full" style="width:42%"></div>
+              </div>
+            </div>
+            <div class="pt-1 flex items-center justify-between text-[11px] text-slate-400">
+              <span>Média da turma: <strong class="text-white">7.4</strong></span>
+              <span class="text-emerald-300 font-semibold">Relatório pronto ↓</span>
+            </div>
+          </div>
+        `
+      }
+    ];
+
+    let heroStageIndex = 0;
+    let heroAutoTimer = null;
+    let heroAutoEnabled = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let heroSwitchTimeout = null;
+
+    function renderHeroStage(idx, instant) {
+      const data = HERO_STAGES[idx];
+      if (!data) return;
+      heroStageIndex = idx;
+
+      document.querySelectorAll('.stage-chip').forEach((btn, i) => {
+        const active = i === idx;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        if (active && btn.scrollIntoView) {
+          try { btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }); } catch (e) {}
+        }
+      });
+
+      const prog = document.getElementById('hero-stage-progress');
+      if (prog) prog.style.width = `${((idx + 1) / HERO_STAGES.length) * 100}%`;
+
+      const panel = document.getElementById('hero-stage-panel');
+      const applyContent = () => {
+        const ey = document.getElementById('stage-eyebrow');
+        const ti = document.getElementById('stage-title');
+        const de = document.getElementById('stage-desc');
+        const vb = document.getElementById('stage-visual-box');
+        if (ey) ey.textContent = data.eyebrow;
+        if (ti) ti.textContent = data.title;
+        if (de) de.textContent = data.desc;
+        if (vb) vb.innerHTML = data.visualHTML;
+
+        data.stats.forEach((st, i) => {
+          const vEl = document.getElementById(`stage-stat-${i + 1}-val`);
+          const lEl = document.getElementById(`stage-stat-${i + 1}-lbl`);
+          if (vEl) vEl.textContent = st.val;
+          if (lEl) lEl.textContent = st.lbl;
+        });
+
+        if (panel) panel.classList.remove('is-switching');
+        refreshIcons();
+      };
+
+      if (instant || !panel) {
+        applyContent();
+      } else {
+        clearTimeout(heroSwitchTimeout);
+        panel.classList.add('is-switching');
+        heroSwitchTimeout = setTimeout(applyContent, 160);
+      }
+    }
+
+    function selectHeroStage(idx, fromUser = true) {
+      renderHeroStage(idx, false);
+      if (fromUser && heroAutoEnabled) {
+        restartHeroAutoPlay();
+      }
+    }
+
+    function restartHeroAutoPlay() {
+      clearInterval(heroAutoTimer);
+      if (!heroAutoEnabled) return;
+      heroAutoTimer = setInterval(() => {
+        const loginView = document.getElementById('view-login');
+        if (!loginView || loginView.classList.contains('hidden')) return;
+        const next = (heroStageIndex + 1) % HERO_STAGES.length;
+        renderHeroStage(next, false);
+      }, 5500);
+    }
+
+    function toggleHeroAutoPlay() {
+      heroAutoEnabled = !heroAutoEnabled;
+      const dot = document.getElementById('hero-autoplay-dot');
+      const lbl = document.getElementById('hero-autoplay-label');
+      if (dot) dot.className = heroAutoEnabled ? 'w-2 h-2 rounded-full bg-emerald-400' : 'w-2 h-2 rounded-full bg-slate-500';
+      if (lbl) lbl.textContent = heroAutoEnabled ? 'Auto' : 'Pausado';
+      if (heroAutoEnabled) restartHeroAutoPlay();
+      else clearInterval(heroAutoTimer);
+    }
+
+    function initHeroStageGestures() {
+      renderHeroStage(0, true);
+      const dot = document.getElementById('hero-autoplay-dot');
+      const lbl = document.getElementById('hero-autoplay-label');
+      if (!heroAutoEnabled) {
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-slate-500';
+        if (lbl) lbl.textContent = 'Pausado';
+      } else {
+        restartHeroAutoPlay();
+      }
+
+      const stage = document.getElementById('hero-interactive-stage');
+      if (!stage) return;
+      let touchStartX = 0;
+      let touchStartY = 0;
+
+      stage.addEventListener('touchstart', (e) => {
+        if (!e.touches || !e.touches.length) return;
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      }, { passive: true });
+
+      stage.addEventListener('touchend', (e) => {
+        if (!e.changedTouches || !e.changedTouches.length) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+          const next = dx < 0
+            ? (heroStageIndex + 1) % HERO_STAGES.length
+            : (heroStageIndex - 1 + HERO_STAGES.length) % HERO_STAGES.length;
+          selectHeroStage(next, true);
+        }
+      }, { passive: true });
+    }
 
     const AuthProvider = {
       _hash: async function (password, saltHex) {
@@ -1068,6 +1432,15 @@
     function saveActivityOnly() { persistActivityFromForm(); persistState(); showToast('Salvo!', 'success'); }
     function approveAndProceedToPrepare() { if (draftKey.some(k => !k)) { showToast('Defina todas as respostas.', 'warning'); return; } persistActivityFromForm(); persistState(); showToast('Homologado!', 'success'); navigateTo('prepare'); }
 
+    function renderPrepareModule() {
+      const act = getActiveActivity(); if (!act) return;
+      document.getElementById('prepare-subtitle').textContent = `${act.title} • ${act.className}`;
+      document.getElementById('prepare-student-count').textContent = act.students.length;
+      const list = document.getElementById('prepare-student-list');
+      list.innerHTML = act.students.map(s => `<div class="flex items-center justify-between px-3 py-2 text-xs"><div class="truncate"><span class="font-mono font-bold text-slate-500 mr-1.5">${escapeHTML(s.number)}</span><span class="font-medium text-slate-800">${escapeHTML(s.name)}</span></div><button onclick="removeStudentFromActivity('${s.id}')" class="text-slate-400 hover:text-red-600 p-1 min-h-0 min-w-0" title="Remover"><i data-lucide="x" class="w-3.5 h-3.5"></i></button></div>`).join('');
+      renderPreparePreviewArea();
+    }
+
     function downloadTemplateCSV() { const csv = ['N.°;Situação;Nome','01;Ativo;Ana Beatriz Souza','02;Ativo;Bruno Henrique Lima','03;Ativo;Camila Rodrigues Alves'].join('\n'); triggerFileDownload('modelo_lista_alunos_prof_qrcode.csv', '\uFEFF'+csv, 'text/csv;charset=utf-8;'); showToast('Modelo baixado!', 'success'); }
     function handleImportCSV(e) {
       const file = e.target.files && e.target.files[0]; if (!file) return;
@@ -1096,7 +1469,6 @@
     function calculateOptimalPerSheet(act) {
       if (state.packingMode !== 'auto') return parseInt(state.packingMode, 10) || 2;
       const rowsPerCol = Math.ceil(act.questionsCount / act.columnsCount);
-      // Otimização de espaço: coloca 4 por folha se a prova for curta
       if (rowsPerCol <= 10 && act.columnsCount <= 2) return 4; 
       if (rowsPerCol <= 20) return 2;
       return 1;
@@ -1108,7 +1480,6 @@
       const perCol = Math.ceil(act.questionsCount / cols);
       const qrPayload = `PROFQRCODE|${act.id}|${idx}|${student.number}`;
       
-      // Tamanho do QR Code (Aumentado para leitura fácil)
       const qrSize = perSheet===4?55:perSheet===2?65:80;
       const bSize = perSheet===4?12:perSheet===2?14:16;
       const fs = perSheet===4?8:perSheet===2?9:10;
@@ -1124,7 +1495,6 @@
         colsHTML += `<div style="flex:1;min-width:0;border:1px solid #cbd5e1;border-radius:5px;padding:4px 5px;background:#fff">${rows}</div>`;
       }
 
-      // 4 ÂNCORAS PRETAS GRANDES
       return `<div style="border:1.5px dashed #64748b;border-radius:8px;padding:8px 10px;background:#fff;position:relative;break-inside:avoid;page-break-inside:avoid;box-sizing:border-box">
         <div style="position:absolute;top:2px;left:2px;width:24px;height:24px;background:#000;display:block;z-index:10;"></div>
         <div style="position:absolute;top:2px;right:2px;width:24px;height:24px;background:#000;display:block;z-index:10;"></div>
@@ -1197,7 +1567,7 @@
       const act = getActiveActivity(); if (!act) return; const sel = document.getElementById('omr-student-select');
       sel.innerHTML = act.students.map(s => `<option value="${s.id}">${escapeHTML(s.number)} — ${escapeHTML(s.name)}${s.corrected?' ✓':''}</option>`).join('');
       if (!state.omrStudentId && act.students.length) state.omrStudentId = act.students[0].id;
-      sel.value = state.omrStudentId || ''; updateOMRProgress(); renderOMRReview(); refreshIcons();
+      sel.value = state.omrStudentId || ''; selectScanCandidate(state.omrStudentId); updateOMRProgress(); refreshIcons();
     }
     function updateOMRProgress() {
       const act = getActiveActivity(); if (!act) return; const corrected = act.students.filter(s => s.corrected).length; const total = act.students.length;
@@ -1224,18 +1594,50 @@
       const result = calculateWeightedScore(act, state.omrDraftAnswers);
       document.getElementById('omr-live-hits').textContent = `${result.hits}/${act.questionsCount}`;
       const badge = document.getElementById('omr-live-score-badge'); const c = getGradeColorStyle(result.score); badge.textContent = result.score.toFixed(1); badge.style.background = c.bg; badge.style.color = c.fg;
-      const banner = document.getElementById('omr-anomaly-banner');
-      if (banner) { if (state.omrAnomalies.length) { banner.classList.remove('hidden'); document.getElementById('omr-anomaly-details').textContent = `Questões: ${state.omrAnomalies.map(i => 'Q'+(i+1)).join(', ')}`; } else banner.classList.add('hidden'); }
     }
     function pickOMRAnswer(i, letter) { state.omrDraftAnswers[i] = letter; state.omrAnomalies = state.omrAnomalies.filter(x => x !== i); renderOMRReview(); }
     function saveCurrentStudentScan() {
       const act = getActiveActivity(); const st = act.students.find(s => s.id === state.omrStudentId); if (!st) return;
       const result = calculateWeightedScore(act, state.omrDraftAnswers); st.answers = [...state.omrDraftAnswers]; st.score = result.score; st.corrected = true;
-      persistState(); playBeep(880); showToast(`${st.name}: nota ${result.score.toFixed(1)} salva!`, 'success'); updateOMRProgress(); renderOMRReview();
+      persistState(); playBeep(880); showToast(`${st.name}: nota ${result.score.toFixed(1)} salva!`, 'success'); renderOMRModule();
     }
     function nextStudentScan() {
       const act = getActiveActivity(); const idx = act.students.findIndex(s => s.id === state.omrStudentId);
       if (idx >= 0 && idx < act.students.length - 1) { selectScanCandidate(act.students[idx+1].id); document.getElementById('omr-student-select').value = state.omrStudentId; } else showToast('Último aluno.', 'info');
+    }
+
+    function clearOverlay() {
+      const ov = document.getElementById('omr-overlay-canvas');
+      if (ov) { const ctx = ov.getContext('2d'); ctx.clearRect(0, 0, ov.width, ov.height); }
+    }
+
+    function drawOverlay(sourceCanvas, qrBox, bubblePoints, labelText) {
+      const ov = document.getElementById('omr-overlay-canvas');
+      if (!ov || !sourceCanvas) return;
+      ov.width = sourceCanvas.width;
+      ov.height = sourceCanvas.height;
+      const ctx = ov.getContext('2d');
+      ctx.clearRect(0, 0, ov.width, ov.height);
+      if (qrBox && qrBox.topLeftCorner) {
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = Math.max(3, ov.width / 250);
+        ctx.beginPath();
+        ctx.moveTo(qrBox.topLeftCorner.x, qrBox.topLeftCorner.y);
+        ctx.lineTo(qrBox.topRightCorner.x, qrBox.topRightCorner.y);
+        ctx.lineTo(qrBox.bottomRightCorner.x, qrBox.bottomRightCorner.y);
+        ctx.lineTo(qrBox.bottomLeftCorner.x, qrBox.bottomLeftCorner.y);
+        ctx.closePath();
+        ctx.stroke();
+      }
+      if (Array.isArray(bubblePoints)) {
+        ctx.strokeStyle = 'rgba(16, 185, 129, 0.8)';
+        ctx.lineWidth = 2;
+        bubblePoints.forEach(b => {
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, Math.max(6, (b.w || 14) / 2), 0, Math.PI * 2);
+          ctx.stroke();
+        });
+      }
     }
 
     async function toggleOMRCamera() { if (state.cameraStream) { stopOMRCamera(); return; } await startOMRCamera(); }
@@ -1417,20 +1819,16 @@
     }
 
     function exportGlobals() {
-      const fns = { handleLogin, handleRegister, quickDemoLogin, logout, showLogin, showRegister, openForgotModal, closeForgotModal, requestPasswordReset, confirmPasswordReset, openProfileModal, closeProfileModal, saveProfile, openPasswordModal, closePasswordModal, changePassword, toggleUserMenu, toggleMobileNav, openInNewTab, maskPhone, navigateTo, renderDashboard, resetDashboardFilters, startNewActivity, openActivityEdit, openActivityPrepare, openActivityOMR, openActivityStats, updateFormConfig, updateLivePreview, selectOfficialKey, updateWeight, clearOfficialKey, autoFillOfficialKey, saveActivityOnly, approveAndProceedToPrepare, downloadTemplateCSV, handleImportCSV, loadSampleStudents, addManualStudent, removeStudentFromActivity, setPreparePreviewTab, setPackingMode, savePrepareCSV, savePreparePDF, openPrintCenter, closePrintCenter, executePrintCenter, executeDownloadPDFFromModal, toggleOMRCamera, stopOMRCamera, switchOMRCamera, toggleTorch, captureAndProcessOMRFrame, handleOMRPhotoUpload, simulateCameraScan, selectScanCandidate, pickOMRAnswer, saveCurrentStudentScan, nextStudentScan, setReportSort, downloadReportCSV, downloadReportPDF, printFullReport, downloadQuestionAnalyticsCSV, downloadQuestionAnalyticsPDF, printQuestionAnalytics, openDeleteModal, closeDeleteModal, confirmDeleteActivity };
+      const fns = { selectHeroStage, toggleHeroAutoPlay, handleLogin, handleRegister, quickDemoLogin, logout, showLogin, showRegister, openForgotModal, closeForgotModal, requestPasswordReset, confirmPasswordReset, openProfileModal, closeProfileModal, saveProfile, openPasswordModal, closePasswordModal, changePassword, toggleUserMenu, toggleMobileNav, openInNewTab, maskPhone, navigateTo, renderDashboard, resetDashboardFilters, startNewActivity, openActivityEdit, openActivityPrepare, openActivityOMR, openActivityStats, updateFormConfig, updateLivePreview, selectOfficialKey, updateWeight, clearOfficialKey, autoFillOfficialKey, saveActivityOnly, approveAndProceedToPrepare, downloadTemplateCSV, handleImportCSV, loadSampleStudents, addManualStudent, removeStudentFromActivity, setPreparePreviewTab, setPackingMode, savePrepareCSV, savePreparePDF, openPrintCenter, closePrintCenter, executePrintCenter, executeDownloadPDFFromModal, toggleOMRCamera, stopOMRCamera, switchOMRCamera, toggleTorch, captureAndProcessOMRFrame, handleOMRPhotoUpload, simulateCameraScan, selectScanCandidate, pickOMRAnswer, saveCurrentStudentScan, nextStudentScan, setReportSort, downloadReportCSV, downloadReportPDF, printFullReport, downloadQuestionAnalyticsCSV, downloadQuestionAnalyticsPDF, printQuestionAnalytics, openDeleteModal, closeDeleteModal, confirmDeleteActivity };
       for (const k in fns) { if (typeof fns[k] === 'function') { window[k] = fns[k]; } else { console.warn("Função não encontrada no escopo:", k); } }
     }
 
-    // ============================================================
-    // MÓDULO OPENCV (LEITURA OMR E CONFIGURAÇÃO)
-    // ============================================================
     let cvReadyState = false;
     window.cvReady = function() {
       if (typeof cv !== 'undefined' && cv.Mat) {
         cvReadyState = true;
         const warn = document.getElementById('cv-loading-warning');
         if (warn) warn.style.display = 'none';
-        console.log('OpenCV carregado com sucesso!');
       } else {
         setTimeout(window.cvReady, 100);
       }
@@ -1529,9 +1927,8 @@
           let questionBubbles = lineData.slice(0, options);
           let filled = [];
           questionBubbles.forEach((b, i) => {
-            // Ajuste de sensibilidade: 35% de tinta já conta como preenchido
             const areaExterna = b.w * b.h;
-            const areaInterna = (b.w - 6) * (b.h - 6); // Margem menor para ser mais tolerante
+            const areaInterna = (b.w - 6) * (b.h - 6);
             const fillRatio = areaInterna / areaExterna;
             if (fillRatio > 0.35) filled.push({ letter: valid[i], pct: fillRatio });
           });
@@ -1546,7 +1943,6 @@
       return { answers, anomalies };
     }
 
-    // Configuração de detecção de toque e camera contínua
     function switchOMRCamera() {
       if (typeof state !== 'undefined' && state.cameraFacingMode) {
         state.cameraFacingMode = state.cameraFacingMode === 'environment' ? 'user' : 'environment';
@@ -1561,12 +1957,12 @@
     function init() {
       const stored = loadState(); state.activities = stored || buildSeedActivities(); if (!stored) persistState();
       checkEnvironment(); exportGlobals();
+      initHeroStageGestures();
       document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeForgotModal(); closeDeleteModal(); closePrintCenter(); closeProfileModal(); closePasswordModal(); } });
       document.addEventListener('click', e => { const menu = document.getElementById('user-menu'); const btn = document.getElementById('user-menu-btn'); if (menu && !menu.classList.contains('hidden') && !menu.contains(e.target) && !btn.contains(e.target)) { menu.classList.add('hidden'); } });
       const session = AuthProvider.getSession(); if (session) { const users = AuthProvider._loadUsers(); const user = users.find(u => u.email === session.email); if (user) { enterPortal(user); } else { AuthProvider.clearSession(); } }
       refreshIcons();
 
-      // PWA Cache
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('data:text/javascript;base64,' + btoa(`
           self.addEventListener('install', e => self.skipWaiting());
