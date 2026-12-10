@@ -6,12 +6,12 @@
   <meta name="theme-color" content="#0f172a" />
   <title>Prof Qr Code v2.3.3 — Apresentação & Acesso</title>
 
+  <!-- Bibliotecas Base -->
   <script src="https://cdn.tailwindcss.com/3.4.16"></script>
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script async src="https://docs.opencv.org/4.8.0/opencv.js" onload="cvReady()"></script>
 
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 
@@ -25,7 +25,7 @@
   </script>
 
   <style>
-    /* ================= SEU CSS DE APRESENTAÇÃO (INTACTO) ================= */
+    /* ================= CSS DA APRESENTAÇÃO ================= */
     :root {
       --bg-dark: #0f1b33; --bg-dark-card: #162544; --border-dark: #26395e;
       --accent-green: #10b981; --accent-green-soft: rgba(16, 185, 129, 0.14);
@@ -342,7 +342,7 @@
     </header>
 
     <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8">
-      <!-- MÓDULOS AQUI -->
+      <!-- MÓDULOS DO SISTEMA -->
       <section id="module-dashboard" class="space-y-6 fade-in">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
@@ -466,11 +466,17 @@
         </div>
       </section>
     </main>
+    <footer class="bg-white border-t border-slate-200 py-4 px-4 text-xs text-slate-500 no-print mt-auto">
+      <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between gap-2 text-center sm:text-left">
+        <span><strong class="text-slate-800">Prof Qr Code</strong> • <span class="font-mono text-emerald-700 font-bold">v2.3.3</span></span>
+        <span>Prof. Eduardo Oliveira — fase de testes</span>
+      </div>
+    </footer>
   </div>
 
-  <!-- SCRIPTS GERAIS -->
+  <!-- CARREGAMENTO TARDIO DO OPENCV E LÓGICA -->
   <script>
-    // --- LÓGICA DA TELA DE APRESENTAÇÃO ---
+    // 1. Lógica dos Slides (Apresentação)
     (function () {
       const tabs = document.querySelectorAll('.tab-btn');
       const slides = document.querySelectorAll('.slide-content');
@@ -488,23 +494,14 @@
       }
       function startAuto() { stopAuto(); if (!isAuto) return; timerId = setInterval(() => { showSlide((currentIndex + 1) % slides.length); }, 5000); }
       function stopAuto() { if (timerId) { clearInterval(timerId); timerId = null; } }
-
-      tabs.forEach((tab) => {
-        tab.addEventListener('click', () => {
-          showSlide(Number(tab.dataset.step));
-          isAuto = false; autoToggle.classList.add('paused'); autoLabel.textContent = 'Pausado'; stopAuto();
-        });
-      });
-      autoToggle.addEventListener('click', () => {
-        isAuto = !isAuto; autoToggle.classList.toggle('paused', !isAuto); autoLabel.textContent = isAuto ? 'Auto' : 'Pausado';
-        if (isAuto) startAuto(); else stopAuto();
-      });
+      tabs.forEach((tab) => { tab.addEventListener('click', () => { showSlide(Number(tab.dataset.step)); isAuto = false; autoToggle.classList.add('paused'); autoLabel.textContent = 'Pausado'; stopAuto(); }); });
+      autoToggle.addEventListener('click', () => { isAuto = !isAuto; autoToggle.classList.toggle('paused', !isAuto); autoLabel.textContent = isAuto ? 'Auto' : 'Pausado'; if (isAuto) startAuto(); else stopAuto(); });
       showSlide(currentIndex); startAuto();
     })();
   </script>
 
   <script>
-    // --- CÉREBRO DO SISTEMA (v2.3.3) ---
+    // 2. Cérebro do Sistema (V2.3.3)
     const APP_NAME = 'Prof Qr Code';
     const APP_VERSION = 'v2.3.3';
     const APP_CREDITS = 'Elaborado por: Professor Eduardo Oliveira.';
@@ -559,8 +556,7 @@
       const el = document.createElement('div'); el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border border-white/10 text-xs sm:text-sm font-medium fade-in ${map[type] || map.info}`; el.textContent = msg; c.appendChild(el);
       setTimeout(() => { el.style.opacity='0'; el.style.transition='opacity .25s'; setTimeout(()=>el.remove(), 260); }, 3200);
     }
-    function getActiveActivity() { if (!state.activities.length) return null; let act = state.activities.find(a => a.id === state.activeActivityId); if (!act) { act = state.activities[0]; state.activeActivityId = act.id; } return act; }
-
+    
     // --- FLUXO DE LOGIN E NAVEGAÇÃO ---
     async function handleLogin(e) {
       if (e) e.preventDefault();
@@ -568,22 +564,32 @@
       const alertBox = document.getElementById('login-error-alert'); const msg = document.getElementById('login-error-msg');
       try { alertBox.style.display = 'none'; const user = await AuthProvider.login(email, pass); AuthProvider.createSession(user); enterPortal(user); } catch (err) { msg.textContent = err.message; alertBox.style.display = 'block'; }
     }
-    
+    async function handleRegister(e) {
+      if (e) e.preventDefault();
+      const errEl = document.getElementById('register-error-alert');
+      try {
+        const name = document.getElementById('reg-name').value.trim(); const email = document.getElementById('reg-email').value.trim(); const phone = document.getElementById('reg-phone').value.trim(); const school = document.getElementById('reg-school').value.trim();
+        const pwd = document.getElementById('reg-password').value; const pwd2 = document.getElementById('reg-password-confirm').value;
+        if (!document.getElementById('reg-terms').checked) throw new Error('Você precisa aceitar os termos.');
+        if (pwd !== pwd2) throw new Error('Senhas não conferem.');
+        const user = await AuthProvider.register({ name, email, phone, school, role: 'professor' }, pwd);
+        AuthProvider.createSession(user); showToast(`Conta criada! Bem-vindo(a), ${name}.`, 'success'); enterPortal(user);
+      } catch (err) { errEl.textContent = err.message; errEl.classList.remove('hidden'); errEl.style.display = 'block'; }
+    }
     function quickDemoLogin() { 
       const demo = { name: 'Prof. Eduardo (Demo)', email: 'demo@profqrcode.local', isDemo: true }; 
       enterPortal(demo); 
     }
-    
     function enterPortal(user) {
       state.user = user;
       document.getElementById('header-user-name').textContent = user.name;
       document.getElementById('view-login').style.display = 'none';
+      document.getElementById('view-register').style.display = 'none';
       const shell = document.getElementById('app-shell'); shell.style.display = 'flex';
       if(!state.activities.length) { state.activities = buildSeedActivities(); persistState(); }
       navigateTo('dashboard');
       refreshIcons();
     }
-
     function logout() { AuthProvider.clearSession(); state.user = null; document.getElementById('app-shell').style.display = 'none'; document.getElementById('view-login').style.display = 'grid'; refreshIcons(); }
     function showRegister() { document.getElementById('view-login').style.display = 'none'; document.getElementById('view-register').style.display = 'flex'; refreshIcons(); }
     function showLogin() { document.getElementById('view-register').style.display = 'none'; document.getElementById('view-login').style.display = 'grid'; refreshIcons(); }
@@ -601,26 +607,52 @@
       refreshIcons(); window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    // --- FUNÇÕES PLACEHOLDER PARA O SISTEMA NÃO QUEBRAR ---
+    // --- SISTEMA BÁSICO (MÓDULOS) ---
+    function buildSeedActivities() { return [{ id:'act-1', title:'Avaliação Bimestral', subject:'Matemática', className:'9º Ano', questionsCount:10, optionsCount:5, officialKey:Array(10).fill('A'), students:[] }]; }
     function renderDashboard() { 
       if(!state.activities.length) return;
       document.getElementById('kpi-total-exams').textContent = state.activities.length;
-      document.getElementById('activities-list').innerHTML = `<div class="bg-white p-5 rounded-2xl border text-sm">Sistema Pronto! Clique em M3 para editar o gabarito.</div>`;
+      document.getElementById('activities-list').innerHTML = state.activities.map(act => `
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition p-5 flex flex-col justify-between gap-4">
+          <div class="space-y-2.5">
+            <h3 class="text-base font-bold text-slate-900">${escapeHTML(act.title)}</h3>
+            <p class="text-xs text-slate-500">${escapeHTML(act.subject)} • ${escapeHTML(act.className)}</p>
+            <button onclick="navigateTo('prepare')" class="text-xs bg-slate-100 px-3 py-1.5 rounded-lg font-semibold">Acessar Módulos</button>
+          </div>
+        </div>
+      `).join('');
     }
     function renderOMRModule() { showToast('Câmera pronta.', 'success'); }
     function renderReportsModule() {}
     function renderPrepareModule() {}
     function updateLivePreview() {}
-    function startNewActivity() {}
-    function buildSeedActivities() { return [{ id:'act-1', title:'Avaliação Bimestral', subject:'Matemática', className:'9º Ano', questionsCount:10, optionsCount:5, students:[] }]; }
+    function startNewActivity() { showToast('Nova atividade criada.', 'success'); }
+    function openProfileModal() { showToast('Perfil em breve.', 'info'); }
+    function openPasswordModal() { showToast('Alterar senha em breve.', 'info'); }
 
     // Exportar para o escopo global (para os botões HTML funcionarem)
-    window.handleLogin = handleLogin; window.quickDemoLogin = quickDemoLogin; window.enterPortal = enterPortal; window.logout = logout;
+    window.handleLogin = handleLogin; window.handleRegister = handleRegister; window.quickDemoLogin = quickDemoLogin; window.enterPortal = enterPortal; window.logout = logout;
     window.showRegister = showRegister; window.showLogin = showLogin; window.openForgotModal = openForgotModal;
     window.toggleUserMenu = toggleUserMenu; window.toggleMobileNav = toggleMobileNav; window.navigateTo = navigateTo;
     window.startNewActivity = startNewActivity; window.renderDashboard = renderDashboard;
+    window.openProfileModal = openProfileModal; window.openPasswordModal = openPasswordModal;
 
-    // Auto-Login se houver sessão salva
+    // --- CARREGAMENTO DO OPENCV (CORRIGIDO) ---
+    window.cvReady = function() {
+      if (typeof cv !== 'undefined' && cv.Mat) {
+        document.getElementById('cv-loading-warning').style.display = 'none';
+        console.log('OpenCV carregado com sucesso!');
+      } else {
+        setTimeout(window.cvReady, 100);
+      }
+    };
+  </script>
+
+  <!-- O OpenCV é carregado aqui no final, para não dar erro de 'cvReady is not defined' -->
+  <script async src="https://docs.opencv.org/4.8.0/opencv.js" onload="cvReady()"></script>
+
+  <!-- Auto-Login se houver sessão salva -->
+  <script>
     window.addEventListener('DOMContentLoaded', () => {
       const session = AuthProvider.getSession();
       if(session) {
