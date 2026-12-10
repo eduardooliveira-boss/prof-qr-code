@@ -6,7 +6,6 @@
   <meta name="theme-color" content="#0f172a" />
   <title>Prof Qr Code — v2.3.0</title>
 
-  <script async src="https://docs.opencv.org/4.8.0/opencv.js" onload="cvReady()"></script>
   <script src="https://cdn.tailwindcss.com/3.4.16"></script>
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
@@ -581,10 +580,7 @@
             <p class="text-xs sm:text-sm text-slate-500">QR Code + bolinhas com correção de perspectiva.</p>
           </div>
           <button onclick="stopOMRCamera(); navigateTo('reports')" class="px-4 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-900 text-white text-sm font-semibold flex items-center gap-2">Ver Relatórios <i data-lucide="bar-chart-3" class="w-4 h-4"></i></button>
-        </div>
-	<div id="cv-loading-warning" class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-900 text-xs flex items-center gap-3 mb-4">
- 		 <i data-lucide="loader" class="w-4 h-4 animate-spin text-indigo-600"></i>
-		  <span>Carregando motor de Visão Computacional (OpenCV)... Aguarde alguns segundos.</span>
+     
 	</div>
         <div id="omr-embed-warning" class="hidden p-4 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
           <div class="flex items-start gap-3">
@@ -1479,78 +1475,50 @@
       }
     }
 
+
+
+
+
+
+
+      // ============================================================
+    // MOTOR OMR v2.3.0 (BLOB DETECTION - LEVE E RÁPIDO)
+    // ============================================================
     function analyzeSheetOMR(canvas, ctx) {
-      const W = canvas.width, H = canvas.height; const act = getActiveActivity();
-      if (!act) return { success: false, reason: 'Nenhuma atividade.' };
-      
-      if (!cvLoaded) {
-         return { success: false, reason: 'O motor OpenCV ainda está carregando. Aguarde 5 segundos e tente novamente.' };
-      }
-
-      const fullImg = ctx.getImageData(0, 0, W, H);
-      
-      // 1. Tenta ler o QR Code
-      const qrRes = jsQR(fullImg.data, W, H, { inversionAttempts: 'attemptBoth' });
-      const qrText = qrRes ? qrRes.data : null; 
-      const qrBox = qrRes ? qrRes.location : null;
-
-      // 2. Processa com OpenCV
       try {
-        let src = cv.matFromImageData(fullImg);
-        let gray = new cv.Mat();
-        cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY, 0);
+        const W = canvas.width, H = canvas.height; 
+        const act = getActiveActivity();
+        if (!act) return { success: false, reason: 'Nenhuma atividade.' };
         
-        // Binarização (Threshold) para achar os contornos pretos
-        let thresh = new cv.Mat();
-        cv.threshold(gray, thresh, 100, 255, cv.THRESH_BINARY_INV);
-
-        // Acha os contornos (as bolinhas e as âncoras)
-        let contours = new cv.MatVector();
-        let hierarchy = new cv.Mat();
-        cv.findContours(thresh, contours, hierarchy, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
-
-        // 3. Separa as âncoras (quadrados) das bolinhas (círculos)
-        let anchors = [];
-        let bubbles = [];
+        const fullImg = ctx.getImageData(0, 0, W, H);
         
-        for (let i = 0; i < contours.size(); ++i) {
-          let cnt = contours.get(i);
-          let area = cv.contourArea(cnt);
-          
-          // Filtro de área (ignora sujeira e coisas muito grandes)
-          if (area > 500 && area < 5000) { 
-            let peri = cv.arcLength(cnt, true);
-            let approx = new cv.Mat();
-            cv.approxPolyDP(cnt, approx, 0.04 * peri, true);
-            
-            // Se tem 4 lados e é grande, é uma âncora (marcador de canto)
-            if (approx.rows === 4 && area > 1500) {
-               let rect = cv.boundingRect(approx);
-               anchors.push({ x: rect.x, y: rect.y, w: rect.width, h: rect.height });
-            } 
-            // Se é menor, é uma bolinha (círculo)
-            else if (approx.rows > 4 && area > 300) {
-               let rect = cv.boundingRect(approx);
-               bubbles.push({ x: rect.x + rect.width/2, y: rect.y + rect.height/2, w: rect.width, h: rect.height });
-            }
-            approx.delete();
-          }
-          cnt.delete();
+        // 1. Tenta ler o QR Code
+        const qrRes = jsQR(fullImg.data, W, H, { inversionAttempts: 'attemptBoth' });
+        const qrText = qrRes ? qrRes.data : null; 
+        const qrBox = qrRes ? qrRes.location : null;
+
+        // 2. Encontra os blocos pretos (âncoras e bolinhas) usando matriz de pixels
+        const blobs = detectDarkBlobs(fullImg, W, H);
+
+        // 3. Separa as Âncoras (quadrados grandes) das Bolinhas (círculos menores)
+        const anchors = blobs.filter(b => b.w > 15 && b.h > 15 && b.w < 100 && b.h < 100);
+        const bubbles = blobs.filter(b => b.w > 5 && b.h > 5 && b.w <= 15 && b.h <= 15);
+
+        // O minimo de âncoras são 4 (uma em cada canto). Se não achou, a folha está de lado ou muito escura.
+        if (anchors.length < 4) {
+           return { success: false, reason: 'Não achei os 4 cantos pretos. Melhore a luz e enquadre a folha inteira.', qr: qrText, qrBox };
+        }
+        
+        if (bubbles.length < (act.questionsCount * act.optionsCount) * 0.5) {
+           return { success: false, reason: 'Não achei bolinhas suficientes. Aproxime a câmera.', qr: qrText, qrBox };
         }
 
-        // Limpa memória do OpenCV
-        src.delete(); gray.delete(); thresh.delete(); contours.delete(); hierarchy.delete();
-
-        if (anchors.length < 4) return { success: false, reason: 'Não achei os 4 cantos de segurança. Imprima a folha nova e tire foto dos 4 cantos.', qr: qrText, qrBox };
-        if (bubbles.length < act.questionsCount * act.optionsCount) return { success: false, reason: `Achei apenas ${bubbles.length} bolinhas, mas a prova tem ${act.questionsCount * act.optionsCount}. Aproxime a câmera.`, qr: qrText, qrBox };
-
-        // 4. Ordena as bolinhas e âncoras (Top-Left, Top-Right, Bottom-Right, Bottom-Left)
-        // (Como o OpenCV devolve fora de ordem, ordenamos por Y e depois por X)
+        // 4. Ordena os blocos (Top-Left, Top-Right, Bottom-Left, Bottom-Right)
+        // Ordena primeiro por Y (de cima para baixo) e depois por X (da esquerda para a direita)
         bubbles.sort((a, b) => a.y - b.y || a.x - b.x);
-        anchors.sort((a, b) => a.y - b.y || a.x - b.x);
-
-        // 5. Lê os preenchimentos
-        const detection = evaluateBubblesOpenCV(bubbles, act);
+        
+        // 5. Lê as respostas baseadas na grade geométrica
+        const detection = readGridFromBlobs(bubbles, act);
 
         return {
           success: true,
@@ -1560,17 +1528,71 @@
           totalQuestions: act.questionsCount,
           qr: qrText,
           qrBox,
-          bubblePoints: bubbles // Para desenhar os círculos verdes na tela
+          bubblePoints: bubbles // Retorna todos os pontos escuros para desenhar no canvas
         };
-
       } catch (err) {
-         console.error(err);
-         return { success: false, reason: 'Erro no processamento de imagem. Verifique a iluminação.', qr: qrText, qrBox };
+        console.error("Erro na leitura OMR:", err);
+        return { success: false, reason: 'Ocorreu um erro na imagem. Tente novamente.' };
       }
     }
 
-    // Função que decide qual letra foi marcada baseada nos contornos encontrados
-    function evaluateBubblesOpenCV(bubbles, act) {
+    // Varre a imagem procurando manchas escuras (Blobs)
+    function detectDarkBlobs(imgData, W, H) {
+      const data = imgData.data;
+      const visited = new Uint8Array(W * H);
+      const blobs = [];
+      const threshold = 110; // Limite de escuridão (0-255)
+
+      function isDark(x, y) {
+        const i = (y * W + x) * 4;
+        return (data[i] < threshold && data[i+1] < threshold && data[i+2] < threshold);
+      }
+
+      // Algoritmo Flood-Fill para achar o tamanho de cada mancha
+      for (let y = 0; y < H; y+=2) {
+        for (let x = 0; x < W; x+=2) {
+          const idx = y * W + x;
+          if (visited[idx] || !isDark(x, y)) continue;
+
+          let minX = x, maxX = x, minY = y, maxY = y;
+          let pixels = 0;
+          const stack = [{x, y}];
+          visited[idx] = 1;
+
+          while (stack.length > 0) {
+            const p = stack.pop();
+            pixels++;
+            if (p.x < minX) minX = p.x;
+            if (p.x > maxX) maxX = p.x;
+            if (p.y < minY) minY = p.y;
+            if (p.y > maxY) maxY = p.y;
+
+            // Checa os 4 vizinhos (direita, esquerda, baixo, cima)
+            const neighbors = [ {x:p.x+1, y:p.y}, {x:p.x-1, y:p.y}, {x:p.x, y:p.y+1}, {x:p.x, y:p.y-1} ];
+            for (let n of neighbors) {
+              if (n.x >= 0 && n.x < W && n.y >= 0 && n.y < H) {
+                const nIdx = n.y * W + n.x;
+                if (!visited[nIdx] && isDark(n.x, n.y)) {
+                  visited[nIdx] = 1;
+                  stack.push(n);
+                }
+              }
+            }
+          }
+
+          const bw = maxX - minX + 1;
+          const bh = maxY - minY + 1;
+          // Filtra sujeiras muito pequenas
+          if (pixels > 20) {
+             blobs.push({ x: minX + bw/2, y: minY + bh/2, w: bw, h: bh, area: pixels });
+          }
+        }
+      }
+      return blobs;
+    }
+
+    // Agrupa as bolinhas encontradas em uma grade e verifica qual está preenchida
+    function readGridFromBlobs(blobs, act) {
       const rows = act.questionsCount;
       const cols = act.columnsCount;
       const options = act.optionsCount;
@@ -1579,14 +1601,15 @@
       const answers = Array(rows).fill(null);
       const anomalies = [];
       
-      // Agrupa as bolinhas por linha (agrupando as que têm Y parecido)
+      // Agrupa os blobs por linhas (considerando que bolinhas da mesma questão têm o mesmo Y)
       let rowsData = [];
-      let currentY = bubbles[0].y;
+      let currentY = blobs[0] ? blobs[0].y : 0;
       let currentRow = [];
       
-      bubbles.forEach(b => {
-        if (Math.abs(b.y - currentY) > 20) {
-          rowsData.push(currentRow);
+      blobs.forEach(b => {
+        // Tolerância de 15 pixels para cima ou para baixo
+        if (Math.abs(b.y - currentY) > 15) {
+          if (currentRow.length > 0) rowsData.push(currentRow);
           currentRow = [];
           currentY = b.y;
         }
@@ -1597,33 +1620,28 @@
       // Ordena cada linha da esquerda para a direita
       rowsData.forEach(row => row.sort((a, b) => a.x - b.x));
 
-      // Lê as respostas
-      // Como temos 2 colunas, as primeiras 'rows' linhas podem ser a coluna 1, depois a coluna 2, etc.
       let qIndex = 0;
       for (let c = 0; c < cols; c++) {
         for (let r = 0; r < Math.ceil(rows / cols); r++) {
           if (qIndex >= rows) break;
-          // Encontra a linha correta no array de dados
+          
           let lineData = rowsData[r + (c * Math.ceil(rows/cols))];
           if (!lineData) continue;
 
-          // Pega as primeiras 5 bolinhas dessa linha (A, B, C, D, E)
+          // Pega as bolinhas da questão (ignora a numeração da esquerda)
           let questionBubbles = lineData.slice(0, options);
           
           let filled = [];
           questionBubbles.forEach((b, i) => {
-            // Calcula a densidade de pixels escuros dentro da bolinha
-            const fillRatio = b.w / (b.h || 1); // Proporção
-            // Se a bolinha foi preenchida, o contorno interno é menor e mais denso
-            // Como estamos usando THRESH_BINARY_INV, o preenchimento vira uma mancha branca enorme
-            // Aqui usamos a área do bounding box como referência de preenchimento
-            const isMarked = b.w > 12 && b.h > 12; // Simplificação: se o contorno interno é grande, está preenchido
+            // A MÁGICA: Se a área do blob for muito maior que a casca vazia, está preenchido
+            // Como estamos pegando a imagem toda, a bolinha pintada vira um bloco maciço de tinta.
+            const isMarked = b.area > 100 && b.w > 8 && b.h > 8; 
             if (isMarked) filled.push({ letter: valid[i], pct: 1 });
           });
 
           if (filled.length === 0) { answers[qIndex] = null; anomalies.push(qIndex); } 
           else if (filled.length === 1) { answers[qIndex] = filled[0].letter; } 
-          else { answers[qIndex] = filled[0].letter; anomalies.push(qIndex); }
+          else { answers[qIndex] = filled[0].letter; anomalies.push(qIndex); } // Mais de uma marcada
           
           qIndex++;
         }
