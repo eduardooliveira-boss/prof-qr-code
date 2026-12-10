@@ -1015,20 +1015,44 @@
 
     function quickDemoLogin() {
       const demo = { name: 'Prof. Eduardo Oliveira (Demo)', email: 'demo@profqrcode.local', school: 'Escola Demo', role: 'professor', isDemo: true };
-      state.user = demo; enterPortal(demo);
+      try {
+        state.user = demo; 
+        enterPortal(demo);
+      } catch (e) {
+        console.error(e);
+        alert('Erro no login demo: ' + e.message);
+      }
     }
 
     function enterPortal(user) {
-      state.user = user;
-      document.getElementById('header-user-name').textContent = user.name;
-      const initials = (user.name || '??').split(' ').map(p => p[0]).slice(0,2).join('').toUpperCase();
-      document.getElementById('header-user-avatar').textContent = initials;
-      document.getElementById('view-login').classList.add('hidden');
-      document.getElementById('view-register').classList.add('hidden');
-      const shell = document.getElementById('app-shell');
-      shell.classList.remove('hidden'); shell.classList.add('flex');
-      navigateTo('dashboard');
-      showToast(`Bem-vindo(a), ${user.name}!`, 'success');
+      try {
+        state.user = user;
+        document.getElementById('header-user-name').textContent = user.name;
+        
+        let initials = '??';
+        if (user && user.name) {
+          const parts = user.name.trim().split(' ').filter(p => p.length > 0);
+          initials = parts.map(p => p[0]).slice(0,2).join('').toUpperCase();
+        }
+        
+        document.getElementById('header-user-avatar').textContent = initials;
+        document.getElementById('view-login').classList.add('hidden');
+        document.getElementById('view-register').classList.add('hidden');
+        
+        const shell = document.getElementById('app-shell');
+        shell.classList.remove('hidden'); 
+        shell.classList.add('flex');
+        
+        // Pequeno delay para garantir que o DOM atualizou
+        setTimeout(() => {
+          navigateTo('dashboard');
+          showToast(`Bem-vindo(a), ${user.name}!`, 'success');
+        }, 50);
+        
+      } catch (e) {
+        console.error('Erro no enterPortal:', e);
+        alert('Ocorreu um erro ao entrar. Recarregue a página.');
+      }
     }
 
     function logout() {
