@@ -228,7 +228,7 @@
           </div>
         </div>
         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-emerald-300 font-mono text-xs font-bold">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> v2.2.0
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> v2.2.2
         </span>
       </div>
       <div class="relative z-10 my-8 max-w-lg">
@@ -242,7 +242,7 @@
       </div>
       <div class="relative z-10 pt-4 border-t border-white/10 flex justify-between text-xs text-slate-300">
         <span><strong>Prof. Eduardo Oliveira</strong> — em fase de testes</span>
-        <span class="font-mono text-emerald-400">v2.2.0</span>
+        <span class="font-mono text-emerald-400">v2.2.2</span>
       </div>
     </div>
 
@@ -279,7 +279,7 @@
           <button type="button" onclick="quickDemoLogin()" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs flex items-center justify-center gap-2"><i data-lucide="zap" class="w-3.5 h-3.5"></i> Acesso Rápido (Demonstração)</button>
         </div>
 
-        <p class="mt-6 text-center text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-3">Prof Qr Code v2.2.0 • <strong>Protótipo</strong> — autenticação client-side, não use senhas reais</p>
+        <p class="mt-6 text-center text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-3">Prof Qr Code v2.2.2 • <strong>Protótipo</strong> — autenticação client-side, não use senhas reais</p>
       </div>
     </div>
   </div>
@@ -298,7 +298,7 @@
         <h1 class="text-2xl sm:text-3xl font-extrabold leading-tight">Crie sua conta de professor.</h1>
         <p class="text-slate-300 mt-3 text-sm">Seus dados ficam no seu dispositivo (localStorage). Não há servidor — protótipo client-side.</p>
       </div>
-      <div class="relative z-10 pt-4 border-t border-white/10 text-xs text-slate-300">Prof. Eduardo Oliveira — v2.2.0</div>
+      <div class="relative z-10 pt-4 border-t border-white/10 text-xs text-slate-300">Prof. Eduardo Oliveira — v2.2.2</div>
     </div>
 
     <div class="lg:w-1/2 flex justify-center items-start sm:items-center p-6 sm:p-12 bg-white overflow-y-auto">
@@ -372,7 +372,7 @@
           <div class="flex items-center gap-1.5 flex-wrap">
             <span class="font-extrabold text-base sm:text-lg">Prof <span class="text-emerald-400">Qr Code</span></span>
             <span class="px-2 py-0.5 text-[10px] font-semibold uppercase bg-navy-800 text-slate-300 rounded-md border border-slate-700 hidden sm:inline">Painel</span>
-            <span class="px-1.5 py-0.5 text-[10px] font-mono font-semibold bg-emerald-500/20 text-emerald-300 rounded border border-emerald-500/30">v2.2.0</span>
+            <span class="px-1.5 py-0.5 text-[10px] font-mono font-semibold bg-emerald-500/20 text-emerald-300 rounded border border-emerald-500/30">v2.2.2</span>
           </div>
         </div>
 
@@ -571,7 +571,7 @@
         </div>
       </section>
 
-      <!-- M5: OMR v2.2.0 -->
+      <!-- M5: OMR v2.2.2 -->
       <section id="module-omr" class="hidden space-y-6 fade-in">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
@@ -762,21 +762,21 @@
 
     <footer class="bg-white border-t border-slate-200 py-4 px-4 text-xs text-slate-500 no-print mt-auto">
       <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between gap-2 text-center sm:text-left">
-        <span><strong class="text-slate-800">Prof Qr Code</strong> • <span class="font-mono text-emerald-700 font-bold">v2.2.0</span></span>
+        <span><strong class="text-slate-800">Prof Qr Code</strong> • <span class="font-mono text-emerald-700 font-bold">v2.2.2</span></span>
         <span>Prof. Eduardo Oliveira — fase de testes</span>
       </div>
     </footer>
   </div>
 
   <!-- ============================================================
-       JAVASCRIPT v2.2.0 (CÂMERA E LEITURA CORRIGIDAS)
+       JAVASCRIPT v2.2.2 (CÂMERA E LEITURA CORRIGIDAS)
        ============================================================ -->
   <script>
   (function () {
     'use strict';
 
     const APP_NAME = 'Prof Qr Code';
-    const APP_VERSION = 'v2.2.0';
+    const APP_VERSION = 'v2.2.2';
     const APP_CREDITS = 'Elaborado por: Professor Eduardo Oliveira, em fase de testes.';
     const FOOTER_SIGNATURE = `${APP_NAME} (${APP_VERSION}) — ${APP_CREDITS}`;
     const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E'];
@@ -1487,7 +1487,10 @@
       };
     }
 
-    // NOVO MOTOR DE LEITURA (Leitura em Grade Baseada no QR)
+
+
+
+    // NOVO MOTOR DE LEITURA (Busca Ativa - Trava no Círculo)
     function detectBubblesGrid(imgData, W, H, startX, startY, rectW, rectH, act) {
       const data = imgData.data;
       const cols = act.columnsCount;
@@ -1498,36 +1501,50 @@
       const anomalies = [];
       const points = [];
 
-      // A área do quadrado tracejado (onde ficam as questões)
-      // Corresponde a ~65% da altura da folha, começando depois do cabeçalho.
-      const boxStartY = startY + (rectH * 0.28); // Pula o cabeçalho com o nome do aluno
-      const boxEndY = startY + (rectH * 0.92);   // Pula o rodapé
+      // A área do quadrado tracejado
+      const boxStartY = startY + (rectH * 0.28); 
+      const boxEndY = startY + (rectH * 0.92);   
       const usableH = boxEndY - boxStartY;
       const rowH = usableH / rows;
-
-      const colW = rectW / cols; // Largura de cada coluna
+      const colW = rectW / cols; 
 
       for (let c = 0; c < cols; c++) {
         for (let r = 0; r < rows; r++) {
           const qIdx = c * rows + r; 
           if (qIdx >= act.questionsCount) break;
           
-          // Eixo X: Na imagem, a numeração fica na esquerda. As bolinhas começam em 25% da coluna.
-          const boxStartX = startX + (c * colW) + (colW * 0.25);
-          const bubbleAreaW = colW * 0.65; // Largura das 5 bolinhas
+          // Coordenada base X e Y (onde a bolinha "deveria" estar)
+          const baseX = startX + (c * colW) + (colW * 0.32); 
+          const bubbleAreaW = colW * 0.60; 
           const bubbleGap = bubbleAreaW / act.optionsCount;
-          const cy = boxStartY + (r * rowH) + (rowH * 0.5);
+          const baseY = boxStartY + (r * rowH) + (rowH * 0.5);
 
           let filled = [];
           for (let oi = 0; oi < act.optionsCount; oi++) {
-            const bx = boxStartX + bubbleGap * (oi + 0.5);
+            const targetX = baseX + bubbleGap * (oi + 0.5);
             
-            // Mede a tinta preta (raio de busca ajustado)
-            const pct = measureBubbleFill(data, W, H, bx, cy, Math.min(rowH * 0.25, colW * 0.10)); 
+            // BUSCA ATIVA: Varre uma janela ao redor do alvo para achar o centro real do círculo
+            let bestX = targetX, bestY = baseY, maxDark = 0;
+            const searchRadius = Math.min(rowH * 0.2, colW * 0.05); 
+
+            for(let dy = -searchRadius; dy <= searchRadius; dy += 2) {
+              for(let dx = -searchRadius; dx <= searchRadius; dx += 2) {
+                // Mede a escuridão do anel externo da bolinha (o traço impresso)
+                const darkRatio = measureBubbleOutline(data, W, H, targetX + dx, baseY + dy, Math.min(rowH, colW) * 0.12);
+                if (darkRatio > maxDark) {
+                   maxDark = darkRatio;
+                   bestX = targetX + dx;
+                   bestY = baseY + dy;
+                }
+              }
+            }
+
+            // Com o centro exato encontrado, mede o preenchimento interno
+            const pct = measureBubbleFill(data, W, H, bestX, bestY, Math.min(rowH, colW) * 0.08); 
             const letter = valid[oi];
-            points.push({ x: bx, y: cy, letter, qIdx, fill: pct });
+            points.push({ x: bestX, y: bestY, letter, qIdx, fill: pct });
             
-            if (pct > 0.25) filled.push({ letter, pct });
+            if (pct > 0.20) filled.push({ letter, pct }); // 20% de tinta já conta
           }
 
           if (filled.length === 0) { answers[qIdx] = null; anomalies.push(qIdx); } 
@@ -1538,23 +1555,45 @@
       return { answers, anomalies, points };
     }
 
+    // Mede o preenchimento (tinta dentro da bolinha)
     function measureBubbleFill(data, W, H, cx, cy, r) {
       let dark = 0, total = 0;
-      const step = Math.max(1, Math.floor(r / 4));
+      const step = 1;
       for (let y = Math.round(cy - r); y <= Math.round(cy + r); y += step) {
         for (let x = Math.round(cx - r); x <= Math.round(cx + r); x += step) {
           if (x < 0 || x >= W || y < 0 || y >= H) continue;
           const dx = x - cx, dy = y - cy;
           if (dx*dx + dy*dy > r*r) continue;
           const i = (y * W + x) * 4;
-          // A caneta azul tem uma cor escura, a caneta preta idem. A mesa tem cor clara.
           const lum = (data[i] + data[i+1] + data[i+2]) / 3;
-          if (lum < 120) dark++; // Mais tolerante com a caneta azul
+          if (lum < 130) dark++; // 130 pega caneta azul e preta
           total++;
         }
       }
       return total > 0 ? dark / total : 0;
     }
+
+    // NOVA FUNÇÃO: Mede a "casca" da bolinha para achar o centro
+    function measureBubbleOutline(data, W, H, cx, cy, r) {
+      let dark = 0, total = 0;
+      for (let y = Math.round(cy - r); y <= Math.round(cy + r); y += 1) {
+        for (let x = Math.round(cx - r); x <= Math.round(cx + r); x += 1) {
+          if (x < 0 || x >= W || y < 0 || y >= H) continue;
+          const dx = x - cx, dy = y - cy;
+          const dist = Math.sqrt(dx*dx + dy*dy);
+          // Olha apenas a borda da bolinha (entre 70% e 100% do raio)
+          if (dist > r * 0.7 && dist <= r) {
+             const i = (y * W + x) * 4;
+             const lum = (data[i] + data[i+1] + data[i+2]) / 3;
+             if (lum < 120) dark++;
+             total++;
+          }
+        }
+      }
+      return total > 0 ? dark / total : 0;
+    }
+
+
 
     function drawOverlay(canvas, qrBox, bubblePoints, label) {
       const overlay = document.getElementById('omr-overlay-canvas'); if (!overlay) return;
