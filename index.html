@@ -1202,33 +1202,127 @@
     function renderPreparePreviewArea() { const act = getActiveActivity(); const area = document.getElementById('printable-area'); if (!act || !area) return; area.innerHTML = state.prepareTab === 'roster' ? buildRosterHTML(act) : buildPackedSheetsHTML(act); refreshIcons(); }
     function savePrepareCSV() { const act = getActiveActivity(); if (!act) return; let csv = '\uFEFFN.°;Nome;Situação\n'; act.students.forEach(s => { csv += [s.number, s.name, s.status].map(v => `"${String(v).replace(/"/g,'""')}"`).join(';') + '\n'; }); triggerFileDownload(`lista_${sanitizeFileName(act.title)}.csv`, csv, 'text/csv;charset=utf-8;'); showToast('CSV baixado!', 'success'); }
     
-        function savePreparePDF() {
+            function savePreparePDF() {
       const act = getActiveActivity(); 
       if (!act) return; 
       
-      const area = document.getElementById('printable-area');
-      if (!area) return;
+      showToast('Gerando PDF A4...', 'info');
 
-      // Mostra um aviso de carregamento
-      showToast('Gerando PDF de alta qualidade...', 'info');
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      
+      const students = act.students.length ? act.students : [{ number: '01', name: 'Aluno Modelo' }];
+      const colsPerPage = 2; 
+      const cardsPerPage = 4; // 2x2
+      const totalPages = Math.ceil(students.length / cardsPerPage);
 
-      // Usa o html2canvas para tirar um "print" perfeito da tela
-      html2canvas(area, { scale: 2, useCORS: true, backgroundColor: '#ffffff' }).then(canvas => {
-        const imgData = canvas.toDataURL('image/jpeg', 0.95);
-        const { jsPDF } = window.jspdf;
-        const pdf = new jsPDF('p', 'mm', 'a4');
-        
-        const pdfWidth = pdf.internal.pageSize.getWidth();
-        const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
-        
-        pdf.addImage(imgData, 'JPEG', 0, 0, pdfWidth, pdfHeight);
-        pdf.save(`gabaritos_${sanitizeFileName(act.title)}.pdf`);
-        
-        showToast('PDF baixado com sucesso!', 'success');
-      }).catch(err => {
-        console.error('Erro no PDF:', err);
-        showToast('Erro ao gerar PDF. Use a opção Imprimir.', 'error');
-      });
+      let currentPage = 0;
+      let studentIndex = 0;
+
+      while (studentIndex < students.length) {
+        if (currentPage > 0) doc.addPage();
+        currentPage++;
+
+        const chunk = students.slice(studentIndex, studentIndex + cardsPerPage);
+
+        chunk.forEach((student, i) => {
+          const col = i % 2;
+          const row = Math.floor(i / 2);
+
+          // Coordenadas do cartão
+          const startX = 10 + (col * 95); 
+          const startY = 10 + (row * 138);
+          const width = 90;
+          const height = 133;
+
+          // 1. Desenha a borda do cartão
+          doc.setDrawColor(150, 150, 150);
+          doc.setLineWidth(0.3);
+          doc.roundedRect(startX, startY, width, height, 3, 3);
+
+          // 2. Desenha as 4 ÂNCORAS PRETAS (Marcadores para o OpenCV)
+          doc.setFillColor(0, 0, 0);
+          const anchorSize = 5;
+          doc.rect(startX + 2, startY + 2, anchorSize, anchorSize, 'F'); // Superior Esquerdo
+          doc.rect(startX + width - anchorSize - 2, startY + 2, anchorSize, anchorSize, 'F'); // Superior Direito
+          doc.rect(startX + 2, startY + height - anchorSize - 2, anchorSize, anchorSize, 'F'); // Inferior Esquerdo
+          doc.rect(startX + width - anchorSize - 2, startY + height - anchorSize - 2, anchorSize, anchorSize, 'F'); // Inferior Direito
+
+          // 3. Cabeçalho
+          doc.setTextColor(0, 150, 100);
+          doc.setFontSize(6);
+          doc.setFont('helvetica', 'bold');
+          doc.text(`PROF QR CODE (${APP_VERSION}) • FOLHA OMR`, startX + 10, startY + 8);
+
+          doc.setTextColor(0, 0, 0);
+          doc.setFontSize(8);
+          doc.text(act.title.substring(0, 35), startX + 10, startY + 13);
+          
+          doc.setFontSize(6);
+          doc.setFont('helvetica', 'normal');
+          doc.text(`${act.school} • ${act.className}`, startX + 10, startY + 17);
+
+          // Aluno
+          doc.setFillColor(240, 240, 240);
+          doc.rect(startX + 10, startY + 20, 55, 5, 'F');
+          doc.setFontSize(7);
+          doc.setFont('helvetica', 'bold');
+          doc.text(`N.° ${student.number} — ${student.name.substring(0, 25)}`, startX + 11, startY + 23.5);
+
+          // Linha divisória
+          doc.setDrawColor(0, 0, 0);
+          doc.line(startX + 10, startY + 28, startX + width - 10, startY + 28);
+
+          // 4. Desenha as Bolinhas (Baseado na configuração)
+          const qCount = act.questionsCount;
+          const optCount = act.optionsCount;
+          const letters = ['A','B','C','D','E'].slice(0, optCount);
+          const rowsPerCol = Math.ceil(qCount / 2);
+          
+          let startGridY = startY + 35;
+          const colWidth = 35;
+
+          for (let q = 0; q < qCount; q++) {
+            const c = q < rowsPerCol ? 0 : 1; // Coluna 1 ou 2
+            const r = q < rowsPerCol ? q : q - rowsPerCol; // Linha atual
+            const qX = startX + 10 + (c * colWidth);
+            const qY = startGridY + (r * 10);
+
+            doc.setFontSize(7);
+            doc.setFont('helvetica', 'bold');
+            doc.text(String(q + 1).padStart(2, '0'), qX, qY + 2);
+
+            // Desenha as bolinhas A, B, C, D, E
+            for (let o = 0; o < optCount; o++) {
+              const bubbleX = qX + 7 + (o * 5);
+              doc.setDrawColor(0, 0, 0);
+              doc.setLineWidth(0.2);
+              doc.circle(bubbleX, qY, 1.5); // Bolinha vazia
+              
+              doc.setFontSize(5);
+              doc.setFont('helvetica', 'normal');
+              doc.text(letters[o], bubbleX, qY + 0.8, { align: 'center' });
+            }
+          }
+
+          // 5. Rodapé do Cartão
+          doc.setDrawColor(200, 200, 200);
+          doc.line(startX + 10, startY + height - 10, startX + width - 10, startY + height - 10);
+          doc.setFontSize(5);
+          doc.setTextColor(100, 100, 100);
+          doc.text('Assinatura: _______________________', startX + 10, startY + height - 6);
+
+          // 6. QR Code (Opcional, colocamos um texto simulando a área)
+          doc.setTextColor(0, 0, 0);
+          doc.setFontSize(6);
+          doc.text('[QR CODE AQUI]', startX + width - 22, startY + 15);
+        });
+
+        studentIndex += cardsPerPage;
+      }
+
+      doc.save(`gabaritos_${sanitizeFileName(act.title)}.pdf`);
+      showToast('PDF A4 baixado com sucesso!', 'success');
     }
 
     function addPdfFooter(doc) { const pageH = doc.internal.pageSize.getHeight(); doc.setFont('helvetica','italic'); doc.setFontSize(7.5); doc.setTextColor(120,120,120); doc.text(`${APP_NAME} • ${APP_VERSION}`, 12, pageH-8); doc.text(`${APP_CREDITS}`, 198, pageH-8, { align:'right' }); doc.setTextColor(0,0,0); }
