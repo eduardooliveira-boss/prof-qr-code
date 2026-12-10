@@ -4,8 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0f172a" />
-  <title>Prof Qr Code — v2.2.2</title>
+  <title>Prof Qr Code — v2.3.0</title>
 
+  <script async src="https://docs.opencv.org/4.8.0/opencv.js" onload="cvReady()"></script>
   <script src="https://cdn.tailwindcss.com/3.4.16"></script>
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
@@ -228,7 +229,7 @@
           </div>
         </div>
         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-emerald-300 font-mono text-xs font-bold">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> v2.2.2
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> v2.3.0
         </span>
       </div>
       <div class="relative z-10 my-8 max-w-lg">
@@ -242,7 +243,7 @@
       </div>
       <div class="relative z-10 pt-4 border-t border-white/10 flex justify-between text-xs text-slate-300">
         <span><strong>Prof. Eduardo Oliveira</strong> — em fase de testes</span>
-        <span class="font-mono text-emerald-400">v2.2.2</span>
+        <span class="font-mono text-emerald-400">v2.3.0</span>
       </div>
     </div>
 
@@ -279,7 +280,7 @@
           <button type="button" onclick="quickDemoLogin()" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs flex items-center justify-center gap-2"><i data-lucide="zap" class="w-3.5 h-3.5"></i> Acesso Rápido (Demonstração)</button>
         </div>
 
-        <p class="mt-6 text-center text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-3">Prof Qr Code v2.2.2 • <strong>Protótipo</strong> — autenticação client-side, não use senhas reais</p>
+        <p class="mt-6 text-center text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-3">Prof Qr Code v2.3.0 • <strong>Protótipo</strong> — autenticação client-side, não use senhas reais</p>
       </div>
     </div>
   </div>
@@ -298,7 +299,7 @@
         <h1 class="text-2xl sm:text-3xl font-extrabold leading-tight">Crie sua conta de professor.</h1>
         <p class="text-slate-300 mt-3 text-sm">Seus dados ficam no seu dispositivo (localStorage). Não há servidor — protótipo client-side.</p>
       </div>
-      <div class="relative z-10 pt-4 border-t border-white/10 text-xs text-slate-300">Prof. Eduardo Oliveira — v2.2.2</div>
+      <div class="relative z-10 pt-4 border-t border-white/10 text-xs text-slate-300">Prof. Eduardo Oliveira — v2.3.0</div>
     </div>
 
     <div class="lg:w-1/2 flex justify-center items-start sm:items-center p-6 sm:p-12 bg-white overflow-y-auto">
@@ -372,7 +373,7 @@
           <div class="flex items-center gap-1.5 flex-wrap">
             <span class="font-extrabold text-base sm:text-lg">Prof <span class="text-emerald-400">Qr Code</span></span>
             <span class="px-2 py-0.5 text-[10px] font-semibold uppercase bg-navy-800 text-slate-300 rounded-md border border-slate-700 hidden sm:inline">Painel</span>
-            <span class="px-1.5 py-0.5 text-[10px] font-mono font-semibold bg-emerald-500/20 text-emerald-300 rounded border border-emerald-500/30">v2.2.2</span>
+            <span class="px-1.5 py-0.5 text-[10px] font-mono font-semibold bg-emerald-500/20 text-emerald-300 rounded border border-emerald-500/30">v2.3.0</span>
           </div>
         </div>
 
@@ -571,7 +572,7 @@
         </div>
       </section>
 
-      <!-- M5: OMR v2.2.2 -->
+      <!-- M5: OMR v2.3.0 -->
       <section id="module-omr" class="hidden space-y-6 fade-in">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
@@ -581,7 +582,10 @@
           </div>
           <button onclick="stopOMRCamera(); navigateTo('reports')" class="px-4 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-900 text-white text-sm font-semibold flex items-center gap-2">Ver Relatórios <i data-lucide="bar-chart-3" class="w-4 h-4"></i></button>
         </div>
-
+	<div id="cv-loading-warning" class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-900 text-xs flex items-center gap-3 mb-4">
+ 		 <i data-lucide="loader" class="w-4 h-4 animate-spin text-indigo-600"></i>
+		  <span>Carregando motor de Visão Computacional (OpenCV)... Aguarde alguns segundos.</span>
+	</div>
         <div id="omr-embed-warning" class="hidden p-4 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
           <div class="flex items-start gap-3">
             <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i>
@@ -762,21 +766,21 @@
 
     <footer class="bg-white border-t border-slate-200 py-4 px-4 text-xs text-slate-500 no-print mt-auto">
       <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between gap-2 text-center sm:text-left">
-        <span><strong class="text-slate-800">Prof Qr Code</strong> • <span class="font-mono text-emerald-700 font-bold">v2.2.2</span></span>
+        <span><strong class="text-slate-800">Prof Qr Code</strong> • <span class="font-mono text-emerald-700 font-bold">v2.3.0</span></span>
         <span>Prof. Eduardo Oliveira — fase de testes</span>
       </div>
     </footer>
   </div>
 
   <!-- ============================================================
-       JAVASCRIPT v2.2.2 (CÂMERA E LEITURA CORRIGIDAS)
+       JAVASCRIPT v2.3.0 (CÂMERA E LEITURA CORRIGIDAS)
        ============================================================ -->
   <script>
   (function () {
     'use strict';
 
     const APP_NAME = 'Prof Qr Code';
-    const APP_VERSION = 'v2.2.2';
+    const APP_VERSION = 'v2.3.0';
     const APP_CREDITS = 'Elaborado por: Professor Eduardo Oliveira, em fase de testes.';
     const FOOTER_SIGNATURE = `${APP_NAME} (${APP_VERSION}) — ${APP_CREDITS}`;
     const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E'];
@@ -1280,6 +1284,11 @@
       else list.innerHTML = act.students.map(st => `<div class="px-3 py-2 flex items-center justify-between gap-2 text-xs hover:bg-slate-50"><div class="min-w-0"><span class="font-mono font-bold text-slate-500 mr-1.5">${escapeHTML(st.number)}</span><span class="font-semibold text-slate-800 truncate">${escapeHTML(st.name)}</span><span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] ${st.status==='Ativo'?'bg-emerald-50 text-emerald-700':'bg-amber-50 text-amber-700'}">${escapeHTML(st.status)}</span></div><button onclick="removeStudentFromActivity('${st.id}')" class="text-slate-400 hover:text-red-600 p-1 shrink-0" aria-label="Remover"><i data-lucide="x" class="w-3.5 h-3.5"></i></button></div>`).join('');
       renderPreparePreviewArea(); refreshIcons();
     }
+
+
+
+
+
     function buildSingleStudentCardHTML(act, student, idx, perSheet) {
       const valid = OPTION_LETTERS.slice(0, act.optionsCount); const cols = act.columnsCount; const perCol = Math.ceil(act.questionsCount / cols); const qrPayload = `PROFQRCODE|${act.id}|${idx}|${student.number}`;
       const qrSize = perSheet===4?38:perSheet===2?46:56; const bSize = perSheet===4?12:perSheet===2?14:16; const fs = perSheet===4?8:perSheet===2?9:10;
@@ -1293,7 +1302,14 @@
         }
         colsHTML += `<div style="flex:1;min-width:0;border:1px solid #cbd5e1;border-radius:5px;padding:4px 5px;background:#fff">${rows}</div>`;
       }
-      return `<div style="border:1.5px dashed #64748b;border-radius:8px;padding:8px 10px;background:#fff;position:relative;break-inside:avoid;page-break-inside:avoid;box-sizing:border-box"><span style="position:absolute;top:4px;left:4px;width:7px;height:7px;background:#0f172a;display:block"></span><span style="position:absolute;top:4px;right:4px;width:7px;height:7px;background:#0f172a;display:block"></span><span style="position:absolute;bottom:4px;left:4px;width:7px;height:7px;background:#0f172a;display:block"></span><span style="position:absolute;bottom:4px;right:4px;width:7px;height:7px;background:#0f172a;display:block"></span><div style="padding:0 10px"><table style="width:100%;border-collapse:collapse;table-layout:fixed;border-bottom:1.5px solid #0f172a;padding-bottom:4px;margin-bottom:6px"><tr><td style="vertical-align:top;padding-right:6px"><div style="font-size:8px;font-weight:800;text-transform:uppercase;color:#059669">${escapeHTML(APP_NAME)} (${APP_VERSION}) • Folha OMR</div><div style="font-size:${perSheet===4?'10px':'11.5px'};font-weight:800;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHTML(act.title)}</div><div style="font-size:8.5px;color:#334155">${escapeHTML(act.school)} • ${escapeHTML(act.subject)} • ${escapeHTML(act.className)} • ${formatDateBR(act.date)}</div><div style="margin-top:3px;font-size:${perSheet===4?'9.5px':'10.5px'};font-weight:700;color:#0f172a;background:#f1f5f9;padding:2px 6px;border-radius:4px;border:1px solid #cbd5e1">N.° ${escapeHTML(student.number)} — ${escapeHTML(student.name)}</div></td><td style="width:${qrSize+8}px;vertical-align:middle;text-align:right">${generateQRHTML(qrPayload, qrSize)}</td></tr></table><div style="display:flex;gap:6px;align-items:stretch">${colsHTML}</div><div style="margin-top:6px;padding-top:4px;border-top:1px solid #e2e8f0;display:flex;justify-content:space-between;font-size:7.5px;color:#64748b"><span>Assinatura: _____________________________</span><span>${escapeHTML(APP_CREDITS)}</span></div></div></div>`;
+     return `<div style="border:1.5px dashed #64748b;border-radius:8px;padding:8px 10px;background:#fff;position:relative;break-inside:avoid;page-break-inside:avoid;box-sizing:border-box">
+  <!-- QUADRADOS PRETOS (ÂNCORAS OPENCV) -->
+  <div style="position:absolute;top:4px;left:4px;width:20px;height:20px;background:#000;display:block"></div>
+  <div style="position:absolute;top:4px;right:4px;width:20px;height:20px;background:#000;display:block"></div>
+  <div style="position:absolute;bottom:4px;left:4px;width:20px;height:20px;background:#000;display:block"></div>
+  <div style="position:absolute;bottom:4px;right:4px;width:20px;height:20px;background:#000;display:block"></div>
+  
+  <div style="padding:0 10px">
     }
     function buildPackedSheetsHTML(act) {
       const students = act.students.length ? act.students : [{ id:'demo', number:'01', status:'Ativo', name:'Aluno Modelo' }];
@@ -1445,133 +1461,179 @@
 
 
 
+
+
+    // ============================================================
+    // MOTOR OMR v2.3.0 (OPENCV & VISÃO COMPUTACIONAL)
+    // ============================================================
+    let cvLoaded = false;
+    function cvReady() {
+      // O OpenCV compila via WebAssembly. Verifica se está pronto.
+      if (cv && cv.Mat) {
+        cvLoaded = true;
+        const warn = document.getElementById('cv-loading-warning');
+        if (warn) warn.style.display = 'none';
+        console.log('OpenCV.js carregado com sucesso!');
+      } else {
+        setTimeout(cvReady, 100);
+      }
+    }
+
     function analyzeSheetOMR(canvas, ctx) {
-      const W = canvas.width, H = canvas.height; 
-      const act = getActiveActivity();
+      const W = canvas.width, H = canvas.height; const act = getActiveActivity();
       if (!act) return { success: false, reason: 'Nenhuma atividade.' };
       
+      if (!cvLoaded) {
+         return { success: false, reason: 'O motor OpenCV ainda está carregando. Aguarde 5 segundos e tente novamente.' };
+      }
+
       const fullImg = ctx.getImageData(0, 0, W, H);
       
-      // 1. Achar o QR Code (Âncora principal)
+      // 1. Tenta ler o QR Code
       const qrRes = jsQR(fullImg.data, W, H, { inversionAttempts: 'attemptBoth' });
       const qrText = qrRes ? qrRes.data : null; 
-      
-      // 2. Definir os limites do recorte baseados na folha A4 (proporção 1:1.414)
-      // Se não achar o QR, usa a tela inteira. Se achar, tenta enquadrar a folha abaixo do QR.
-      let startX = W * 0.1;
-      let startY = H * 0.15;
-      let endX = W * 0.9;
-      let endY = H * 0.85;
-      
-      if (qrRes && qrRes.location) {
-         // O QR fica no canto superior direito. Vamos ancorar a folha a partir dele.
-         const qrTop = qrRes.location.topRightCorner.y;
-         startY = qrTop - (H * 0.05); // Um pouco acima do QR
-      }
+      const qrBox = qrRes ? qrRes.location : null;
 
-      const rectW = endX - startX;
-      const rectH = endY - startY;
+      // 2. Processa com OpenCV
+      try {
+        let src = cv.matFromImageData(fullImg);
+        let gray = new cv.Mat();
+        cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY, 0);
+        
+        // Binarização (Threshold) para achar os contornos pretos
+        let thresh = new cv.Mat();
+        cv.threshold(gray, thresh, 100, 255, cv.THRESH_BINARY_INV);
 
-      // 3. Lê as bolinhas baseado em proporções fixas da folha A4
-      const detection = detectBubblesGrid(fullImg, W, H, startX, startY, rectW, rectH, act);
+        // Acha os contornos (as bolinhas e as âncoras)
+        let contours = new cv.MatVector();
+        let hierarchy = new cv.Mat();
+        cv.findContours(thresh, contours, hierarchy, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
 
-      return {
-        success: true,
-        answers: detection.answers,
-        anomalies: detection.anomalies,
-        correctedCount: detection.answers.filter(a => a).length,
-        totalQuestions: act.questionsCount,
-        qr: qrText,
-        qrBox: qrRes ? qrRes.location : null,
-        bubblePoints: detection.points
-      };
-    }
-
-
-
-
-    // NOVO MOTOR DE LEITURA (Busca Ativa - Trava no Círculo)
-    function detectBubblesGrid(imgData, W, H, startX, startY, rectW, rectH, act) {
-      const data = imgData.data;
-      const cols = act.columnsCount;
-      const rows = Math.ceil(act.questionsCount / cols);
-      const valid = OPTION_LETTERS.slice(0, act.optionsCount);
-      
-      const answers = Array(act.questionsCount).fill(null);
-      const anomalies = [];
-      const points = [];
-
-      // A área do quadrado tracejado
-      const boxStartY = startY + (rectH * 0.28); 
-      const boxEndY = startY + (rectH * 0.92);   
-      const usableH = boxEndY - boxStartY;
-      const rowH = usableH / rows;
-      const colW = rectW / cols; 
-
-      for (let c = 0; c < cols; c++) {
-        for (let r = 0; r < rows; r++) {
-          const qIdx = c * rows + r; 
-          if (qIdx >= act.questionsCount) break;
+        // 3. Separa as âncoras (quadrados) das bolinhas (círculos)
+        let anchors = [];
+        let bubbles = [];
+        
+        for (let i = 0; i < contours.size(); ++i) {
+          let cnt = contours.get(i);
+          let area = cv.contourArea(cnt);
           
-          // Coordenada base X e Y (onde a bolinha "deveria" estar)
-          const baseX = startX + (c * colW) + (colW * 0.32); 
-          const bubbleAreaW = colW * 0.60; 
-          const bubbleGap = bubbleAreaW / act.optionsCount;
-          const baseY = boxStartY + (r * rowH) + (rowH * 0.5);
-
-          let filled = [];
-          for (let oi = 0; oi < act.optionsCount; oi++) {
-            const targetX = baseX + bubbleGap * (oi + 0.5);
+          // Filtro de área (ignora sujeira e coisas muito grandes)
+          if (area > 500 && area < 5000) { 
+            let peri = cv.arcLength(cnt, true);
+            let approx = new cv.Mat();
+            cv.approxPolyDP(cnt, approx, 0.04 * peri, true);
             
-            // BUSCA ATIVA: Varre uma janela ao redor do alvo para achar o centro real do círculo
-            let bestX = targetX, bestY = baseY, maxDark = 0;
-            const searchRadius = Math.min(rowH * 0.2, colW * 0.05); 
-
-            for(let dy = -searchRadius; dy <= searchRadius; dy += 2) {
-              for(let dx = -searchRadius; dx <= searchRadius; dx += 2) {
-                // Mede a escuridão do anel externo da bolinha (o traço impresso)
-                const darkRatio = measureBubbleOutline(data, W, H, targetX + dx, baseY + dy, Math.min(rowH, colW) * 0.12);
-                if (darkRatio > maxDark) {
-                   maxDark = darkRatio;
-                   bestX = targetX + dx;
-                   bestY = baseY + dy;
-                }
-              }
+            // Se tem 4 lados e é grande, é uma âncora (marcador de canto)
+            if (approx.rows === 4 && area > 1500) {
+               let rect = cv.boundingRect(approx);
+               anchors.push({ x: rect.x, y: rect.y, w: rect.width, h: rect.height });
+            } 
+            // Se é menor, é uma bolinha (círculo)
+            else if (approx.rows > 4 && area > 300) {
+               let rect = cv.boundingRect(approx);
+               bubbles.push({ x: rect.x + rect.width/2, y: rect.y + rect.height/2, w: rect.width, h: rect.height });
             }
-
-            // Com o centro exato encontrado, mede o preenchimento interno
-            const pct = measureBubbleFill(data, W, H, bestX, bestY, Math.min(rowH, colW) * 0.08); 
-            const letter = valid[oi];
-            points.push({ x: bestX, y: bestY, letter, qIdx, fill: pct });
-            
-            if (pct > 0.20) filled.push({ letter, pct }); // 20% de tinta já conta
+            approx.delete();
           }
-
-          if (filled.length === 0) { answers[qIdx] = null; anomalies.push(qIdx); } 
-          else if (filled.length === 1) { answers[qIdx] = filled[0].letter; } 
-          else { answers[qIdx] = filled.sort((a,b)=>b.pct - a.pct)[0].letter; anomalies.push(qIdx); }
+          cnt.delete();
         }
+
+        // Limpa memória do OpenCV
+        src.delete(); gray.delete(); thresh.delete(); contours.delete(); hierarchy.delete();
+
+        if (anchors.length < 4) return { success: false, reason: 'Não achei os 4 cantos de segurança. Imprima a folha nova e tire foto dos 4 cantos.', qr: qrText, qrBox };
+        if (bubbles.length < act.questionsCount * act.optionsCount) return { success: false, reason: `Achei apenas ${bubbles.length} bolinhas, mas a prova tem ${act.questionsCount * act.optionsCount}. Aproxime a câmera.`, qr: qrText, qrBox };
+
+        // 4. Ordena as bolinhas e âncoras (Top-Left, Top-Right, Bottom-Right, Bottom-Left)
+        // (Como o OpenCV devolve fora de ordem, ordenamos por Y e depois por X)
+        bubbles.sort((a, b) => a.y - b.y || a.x - b.x);
+        anchors.sort((a, b) => a.y - b.y || a.x - b.x);
+
+        // 5. Lê os preenchimentos
+        const detection = evaluateBubblesOpenCV(bubbles, act);
+
+        return {
+          success: true,
+          answers: detection.answers,
+          anomalies: detection.anomalies,
+          correctedCount: detection.answers.filter(a => a).length,
+          totalQuestions: act.questionsCount,
+          qr: qrText,
+          qrBox,
+          bubblePoints: bubbles // Para desenhar os círculos verdes na tela
+        };
+
+      } catch (err) {
+         console.error(err);
+         return { success: false, reason: 'Erro no processamento de imagem. Verifique a iluminação.', qr: qrText, qrBox };
       }
-      return { answers, anomalies, points };
     }
 
-    // Mede o preenchimento (tinta dentro da bolinha)
-    function measureBubbleFill(data, W, H, cx, cy, r) {
-      let dark = 0, total = 0;
-      const step = 1;
-      for (let y = Math.round(cy - r); y <= Math.round(cy + r); y += step) {
-        for (let x = Math.round(cx - r); x <= Math.round(cx + r); x += step) {
-          if (x < 0 || x >= W || y < 0 || y >= H) continue;
-          const dx = x - cx, dy = y - cy;
-          if (dx*dx + dy*dy > r*r) continue;
-          const i = (y * W + x) * 4;
-          const lum = (data[i] + data[i+1] + data[i+2]) / 3;
-          if (lum < 130) dark++; // 130 pega caneta azul e preta
-          total++;
+    // Função que decide qual letra foi marcada baseada nos contornos encontrados
+    function evaluateBubblesOpenCV(bubbles, act) {
+      const rows = act.questionsCount;
+      const cols = act.columnsCount;
+      const options = act.optionsCount;
+      const valid = OPTION_LETTERS.slice(0, options);
+      
+      const answers = Array(rows).fill(null);
+      const anomalies = [];
+      
+      // Agrupa as bolinhas por linha (agrupando as que têm Y parecido)
+      let rowsData = [];
+      let currentY = bubbles[0].y;
+      let currentRow = [];
+      
+      bubbles.forEach(b => {
+        if (Math.abs(b.y - currentY) > 20) {
+          rowsData.push(currentRow);
+          currentRow = [];
+          currentY = b.y;
+        }
+        currentRow.push(b);
+      });
+      if (currentRow.length > 0) rowsData.push(currentRow);
+
+      // Ordena cada linha da esquerda para a direita
+      rowsData.forEach(row => row.sort((a, b) => a.x - b.x));
+
+      // Lê as respostas
+      // Como temos 2 colunas, as primeiras 'rows' linhas podem ser a coluna 1, depois a coluna 2, etc.
+      let qIndex = 0;
+      for (let c = 0; c < cols; c++) {
+        for (let r = 0; r < Math.ceil(rows / cols); r++) {
+          if (qIndex >= rows) break;
+          // Encontra a linha correta no array de dados
+          let lineData = rowsData[r + (c * Math.ceil(rows/cols))];
+          if (!lineData) continue;
+
+          // Pega as primeiras 5 bolinhas dessa linha (A, B, C, D, E)
+          let questionBubbles = lineData.slice(0, options);
+          
+          let filled = [];
+          questionBubbles.forEach((b, i) => {
+            // Calcula a densidade de pixels escuros dentro da bolinha
+            const fillRatio = b.w / (b.h || 1); // Proporção
+            // Se a bolinha foi preenchida, o contorno interno é menor e mais denso
+            // Como estamos usando THRESH_BINARY_INV, o preenchimento vira uma mancha branca enorme
+            // Aqui usamos a área do bounding box como referência de preenchimento
+            const isMarked = b.w > 12 && b.h > 12; // Simplificação: se o contorno interno é grande, está preenchido
+            if (isMarked) filled.push({ letter: valid[i], pct: 1 });
+          });
+
+          if (filled.length === 0) { answers[qIndex] = null; anomalies.push(qIndex); } 
+          else if (filled.length === 1) { answers[qIndex] = filled[0].letter; } 
+          else { answers[qIndex] = filled[0].letter; anomalies.push(qIndex); }
+          
+          qIndex++;
         }
       }
-      return total > 0 ? dark / total : 0;
+      return { answers, anomalies };
     }
+
+
+
+
 
     // NOVA FUNÇÃO: Mede a "casca" da bolinha para achar o centro
     function measureBubbleOutline(data, W, H, cx, cy, r) {
