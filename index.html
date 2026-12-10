@@ -1,1984 +1,739 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0f172a" />
-  <title>Prof Qr Code — v2.3.2</title>
-
-  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
-  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script async src="https://docs.opencv.org/4.8.0/opencv.js" onload="cvReady()"></script>
-
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-
-  <script>
-    tailwind.config = {
-      theme: { extend: {
-        fontFamily: { sans: ['Inter','sans-serif'], mono: ['JetBrains Mono','monospace'] },
-        colors: { navy: { 50:'#f0f4f8',100:'#d9e2ec',200:'#bcccdc',700:'#1e3a8a',800:'#172554',900:'#0f172a' } }
-      }}
-    };
-  </script>
-
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prof Qr Code v2.3.2 — Apresentação & Acesso</title>
   <style>
-    html, body { max-width: 100%; overflow-x: hidden; }
-    #print-stage { display: none; }
-    @page { size: A4 portrait; margin: 10mm; }
-    @media print {
-      html, body { background:#fff !important; margin:0 !important; padding:0 !important; }
-      #view-login, #view-register, #app-shell, #print-center-modal, #delete-modal,
-      #forgot-modal, #profile-modal, #password-modal, #toast-container, .no-print { display:none !important; }
-      #print-stage { display:block !important; width:100% !important; max-width:190mm !important; margin:0 auto !important; }
-      .a4-sheet-page { page-break-after: always !important; break-inside: avoid !important; border:none !important; }
-      .a4-sheet-page:last-child { page-break-after: auto !important; }
-    }
-    .fade-in { animation: fadeIn 0.22s ease-out forwards; }
-    @keyframes fadeIn { from{opacity:0;transform:translateY(5px)} to{opacity:1;transform:translateY(0)} }
-    .nav-pill { color:#cbd5e1; }
-    .nav-pill.active { background:#10b981 !important; color:#0f172a !important; font-weight:700; }
-    .omr-overlay-canvas { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:15; }
-    .frame-guide { position:absolute; inset:8% 6%; pointer-events:none; z-index:16; border:2px dashed rgba(16,185,129,0.35); border-radius:12px; }
-    .frame-guide::before { content:'Alinhe os 4 cantos dentro do quadro'; position:absolute; top:-22px; left:0; right:0; text-align:center; font-size:10px; color:#10b981; font-weight:600; letter-spacing:.5px; text-shadow:0 1px 2px rgba(0,0,0,.6); }
-    .scan-line { position:absolute; left:8%; right:8%; height:2px; background:linear-gradient(90deg, transparent, #10b981, transparent); animation: scan 2.4s ease-in-out infinite; z-index:17; pointer-events:none; }
-    @keyframes scan { 0%,100%{top:10%;opacity:.4} 50%{top:90%;opacity:1} }
-    .badge-live { animation: pulse 1.6s ease-in-out infinite; }
-    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.55} }
-
-    /* ============================================================
-       PROPOSTA 2: PALCO INTERATIVO (HERO STAGE) — MOBILE & DESKTOP
-       ============================================================ */
-    .hero-ambient-orb {
-      animation: heroOrbFloat 9s ease-in-out infinite alternate;
-      will-change: transform, opacity;
-    }
-    .hero-ambient-orb-2 {
-      animation: heroOrbFloat 11s ease-in-out infinite alternate-reverse;
-      will-change: transform, opacity;
-    }
-    @keyframes heroOrbFloat {
-      0% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.22; }
-      100% { transform: translate3d(18px, -14px, 0) scale(1.08); opacity: 0.36; }
+    :root {
+      --bg-dark: #0f1b33;
+      --bg-dark-card: #162544;
+      --border-dark: #26395e;
+      --accent-green: #10b981;
+      --accent-green-soft: rgba(16, 185, 129, 0.14);
+      --accent-amber: #f59e0b;
+      --text-light: #f8fafc;
+      --text-muted-dark: #94a3b8;
+      --bg-white: #ffffff;
+      --text-dark: #0f172a;
+      --text-muted-light: #64748b;
+      --border-light: #cbd5e1;
+      --primary-navy: #0f2147;
     }
 
-    .stage-chips-bar {
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-white);
+      color: var(--text-dark);
+      overflow-x: hidden;
+    }
+
+    /* Layout dividido em duas colunas estáveis */
+    .app-split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      min-height: 100vh;
+      width: 100%;
+    }
+
+    /* ================= PAINEL ESQUERDO (APRESENTAÇÃO) ================= */
+    .presentation-panel {
+      background: radial-gradient(circle at top right, #16294d 0%, var(--bg-dark) 65%);
+      color: var(--text-light);
+      padding: 2rem clamp(1.5rem, 3vw, 3rem);
       display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-width: 0; /* Impede que o grid estoure horizontalmente */
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
+    /* Barra de navegação superior fixa e estável */
+    .top-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    .tabs-group {
+      display: flex;
+      align-items: center;
       gap: 0.5rem;
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-      scrollbar-width: none;
-      padding-bottom: 2px;
+      flex-wrap: wrap;
+      min-width: 0;
     }
-    .stage-chips-bar::-webkit-scrollbar { display: none; }
 
-    .stage-chip {
-      flex: 0 0 auto;
-      transition: transform 0.16s ease, background-color 0.22s ease, border-color 0.22s ease, color 0.22s ease, box-shadow 0.22s ease;
-      will-change: transform;
-      user-select: none;
-      -webkit-tap-highlight-color: transparent;
+    .tab-btn {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-dark);
+      color: var(--text-muted-dark);
+      padding: 0.55rem 0.9rem;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      white-space: nowrap;
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
     }
-    .stage-chip:active {
-      transform: scale(0.96);
+
+    .tab-btn:hover {
+      border-color: #3b5380;
+      color: var(--text-light);
     }
-    .stage-chip.active {
-      background: rgba(16, 185, 129, 0.18);
-      border-color: rgba(52, 211, 153, 0.7);
+
+    .tab-btn.active {
+      background: var(--accent-green-soft);
+      border-color: var(--accent-green);
+      color: var(--text-light);
+    }
+
+    .auto-btn {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-dark);
+      color: var(--text-light);
+      padding: 0.55rem 0.9rem;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      white-space: nowrap;
+    }
+
+    .auto-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--accent-green);
+      transition: opacity 0.2s ease;
+    }
+
+    .auto-btn.paused .auto-dot {
+      background-color: var(--text-muted-dark);
+    }
+
+    /* Barra de progresso do slide (sem alterar altura) */
+    .progress-track {
+      width: 100%;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      margin-top: 1.25rem;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--accent-green);
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    /* Conteúdo central com altura mínima estável para não tremer ao alternar */
+    .slide-viewport {
+      margin: 2rem 0;
+      min-height: 390px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-width: 0;
+      width: 100%;
+    }
+
+    .slide-content {
+      display: none;
+      animation: fadeOnly 0.25s ease-out;
+      width: 100%;
+      min-width: 0;
+    }
+
+    .slide-content.active {
+      display: block;
+    }
+
+    @keyframes fadeOnly {
+      from { opacity: 0.35; }
+      to { opacity: 1; }
+    }
+
+    .stage-badge {
+      display: inline-block;
+      background: var(--accent-green-soft);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: var(--accent-green);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      margin-bottom: 1.25rem;
+      text-transform: uppercase;
+    }
+
+    .slide-title {
+      font-size: clamp(1.65rem, 2.6vw, 2.35rem);
+      font-weight: 800;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      margin-bottom: 1rem;
+      color: var(--text-light);
+      overflow-wrap: break-word;
+      word-wrap: break-word;
+    }
+
+    .slide-desc {
+      font-size: 1rem;
+      line-height: 1.55;
+      color: var(--text-muted-dark);
+      margin-bottom: 1.75rem;
+      max-width: 56ch;
+      overflow-wrap: break-word;
+    }
+
+    /* Cartão de demonstração interno (Item 3 - Diagnóstico) */
+    .demo-card {
+      background: rgba(22, 37, 68, 0.78);
+      border: 1px solid var(--border-dark);
+      border-radius: 14px;
+      padding: 1.25rem;
+      width: 100%;
+      min-width: 0;
+    }
+
+    .metric-row {
+      margin-bottom: 1rem;
+    }
+
+    .metric-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.82rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      margin-bottom: 0.45rem;
+      flex-wrap: wrap;
+    }
+
+    .metric-label {
+      color: #e2e8f0;
+    }
+
+    .metric-value-ok {
+      color: var(--accent-green);
+      font-weight: 700;
+    }
+
+    .metric-value-warn {
+      color: var(--accent-amber);
+      font-weight: 700;
+    }
+
+    .bar-bg {
+      width: 100%;
+      height: 8px;
+      background: #0b1324;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill-ok {
+      width: 88%;
+      height: 100%;
+      background: var(--accent-green);
+      border-radius: 999px;
+    }
+
+    .bar-fill-warn {
+      width: 42%;
+      height: 100%;
+      background: var(--accent-amber);
+      border-radius: 999px;
+    }
+
+    .demo-card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 0.65rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 0.82rem;
+      color: var(--text-muted-dark);
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .demo-card-footer strong {
+      color: var(--text-light);
+    }
+
+    .export-link {
+      color: var(--accent-green);
+      font-weight: 600;
+    }
+
+    /* Destaques inferiores */
+    .highlights-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      margin-bottom: 1.25rem;
+    }
+
+    .highlight-item h4 {
+      color: var(--accent-green);
+      font-size: 1.35rem;
+      font-weight: 800;
+      margin-bottom: 0.2rem;
+    }
+
+    .highlight-item:nth-child(2) h4 {
+      color: var(--text-light);
+    }
+
+    .highlight-item p {
+      font-size: 0.8rem;
+      color: var(--text-muted-dark);
+    }
+
+    /* Rodapé do painel esquerdo */
+    .panel-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 1rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 0.82rem;
+      color: var(--text-muted-dark);
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .panel-footer strong {
+      color: var(--text-light);
+    }
+
+    .version-tag {
+      color: var(--accent-green);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 700;
+    }
+
+    /* ================= PAINEL DIREITO (LOGIN) ================= */
+    .auth-panel {
+      background: var(--bg-white);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem clamp(1.5rem, 4vw, 3.5rem);
+      min-width: 0;
+    }
+
+    .auth-box {
+      width: 100%;
+      max-width: 420px;
+    }
+
+    .auth-subtitle {
+      font-size: 0.92rem;
+      color: var(--text-muted-light);
+      margin-bottom: 1.75rem;
+    }
+
+    .form-group {
+      margin-bottom: 1.25rem;
+    }
+
+    .label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.45rem;
+    }
+
+    label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #475569;
+      text-transform: uppercase;
+    }
+
+    .forgot-link {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #0284c7;
+      text-decoration: none;
+    }
+
+    input[type="email"],
+    input[type="password"] {
+      width: 100%;
+      padding: 0.8rem 0.95rem;
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      font-size: 0.95rem;
+      color: var(--text-dark);
+      background: #f8fafc;
+      outline: none;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    input:focus {
+      border-color: var(--primary-navy);
+      background: #ffffff;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 0.85rem 1rem;
+      background: var(--primary-navy);
       color: #ffffff;
-      box-shadow: 0 6px 20px -6px rgba(16, 185, 129, 0.45);
+      border: none;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 0.25rem;
+      transition: opacity 0.2s ease;
     }
 
-    .stage-panel-anim {
-      transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1), transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-      will-change: opacity, transform;
-    }
-    .stage-panel-anim.is-switching {
-      opacity: 0;
-      transform: translate3d(0, 8px, 0) scale(0.985);
+    .btn-primary:hover {
+      opacity: 0.94;
     }
 
-    .stage-visual-card {
-      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, background-color 0.3s ease;
-      will-change: transform;
+    .divider {
+      display: flex;
+      align-items: center;
+      text-align: center;
+      color: #94a3b8;
+      font-size: 0.75rem;
+      font-weight: 700;
+      margin: 1.35rem 0;
     }
 
-    .stage-laser-beam {
-      animation: stageLaserSweep 2.6s ease-in-out infinite;
-      will-change: transform, opacity;
-    }
-    @keyframes stageLaserSweep {
-      0%, 100% { transform: translateY(0px); opacity: 0.35; }
-      50% { transform: translateY(72px); opacity: 1; }
+    .divider::before,
+    .divider::after {
+      content: "";
+      flex: 1;
+      border-bottom: 1px solid #e2e8f0;
     }
 
-    .stage-bar-fill {
-      transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    .divider:not(:empty)::before { margin-right: 0.75rem; }
+    .divider:not(:empty)::after { margin-left: 0.75rem; }
+
+    .btn-outline-green {
+      width: 100%;
+      padding: 0.8rem 1rem;
+      background: #ffffff;
+      color: #059669;
+      border: 1.5px solid #10b981;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-bottom: 0.75rem;
     }
 
-    @media (prefers-reduced-motion: reduce) {
-      .hero-ambient-orb, .hero-ambient-orb-2, .stage-laser-beam, .scan-line, .badge-live {
-        animation: none !important;
+    .btn-demo {
+      width: 100%;
+      padding: 0.8rem 1rem;
+      background: #f8fafc;
+      color: #334155;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .prototype-note {
+      margin-top: 1.5rem;
+      padding: 0.85rem;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      font-size: 0.76rem;
+      color: var(--text-muted-light);
+      text-align: center;
+      line-height: 1.45;
+    }
+
+    /* Responsividade para ecrãs menores */
+    @media (max-width: 960px) {
+      .app-split {
+        grid-template-columns: 1fr;
       }
-      .stage-panel-anim, .stage-chip, .stage-visual-card, .stage-bar-fill {
-        transition: none !important;
+      .slide-viewport {
+        min-height: auto;
       }
-    }
-
-    @supports (padding: env(safe-area-inset-top)) {
-      body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
-      header.sticky { padding-top: env(safe-area-inset-top); }
-    }
-    button, [role="button"], .touch-target { min-height: 44px; min-width: 44px; }
-    @media (max-width: 640px) {
-      .mobile-stack { display: flex !important; flex-direction: column !important; }
-      .mobile-full { width: 100% !important; }
-      .mobile-scroll-x { overflow-x: auto !important; -webkit-overflow-scrolling: touch; }
-      .mobile-hide { display: none !important; }
-      table.mobile-scroll-x { min-width: 560px; }
-    }
-    #embed-fab { display: none; position: fixed; bottom: 20px; right: 20px; z-index: 60; }
-    body.is-embedded #embed-fab { display: flex; }
-    @media (max-width: 640px) {
-      #nav-modules { max-height: 0; overflow: hidden; transition: max-height 0.3s ease; }
-      #nav-modules.open { max-height: 400px; }
     }
   </style>
 </head>
+<body>
 
-<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col overflow-x-hidden">
-
-  <div id="print-stage" aria-hidden="true"></div>
-  <div id="toast-container" class="fixed bottom-4 right-4 left-4 sm:left-auto z-50 flex flex-col gap-2 pointer-events-none no-print"></div>
-  <div id="env-warning" class="hidden bg-amber-100 border-b border-amber-300 text-amber-900 text-xs px-4 py-2 text-center no-print"></div>
-
-  <button id="embed-fab" onclick="openInNewTab()" class="items-center gap-2 px-4 py-3 rounded-full bg-emerald-600 text-white shadow-xl hover:bg-emerald-700 text-xs font-semibold no-print" aria-label="Abrir em nova aba">
-    <i data-lucide="external-link" class="w-4 h-4"></i>
-    <span>Abrir em nova aba</span>
-  </button>
-
-  <div id="print-center-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
-    <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-200 fade-in max-h-[92vh] overflow-y-auto">
-      <div class="flex justify-between items-start mb-4">
-        <div class="flex items-center gap-3">
-          <div class="w-11 h-11 rounded-xl bg-navy-50 text-navy-700 flex items-center justify-center"><i data-lucide="printer" class="w-5 h-5"></i></div>
-          <div>
-            <h3 class="text-base font-bold text-slate-900">Central de Impressão</h3>
-            <p class="text-xs text-slate-500">A4 Retrato • jsPDF vetorial</p>
-          </div>
-        </div>
-        <button onclick="closePrintCenter()" class="text-slate-400 hover:text-slate-600 p-1" aria-label="Fechar"><i data-lucide="x" class="w-5 h-5"></i></button>
-      </div>
-      <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-start gap-2.5">
-        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"></i>
-        <span>Impressão nativa calibrada para A4 Retrato.</span>
-      </div>
-      <div class="mt-6 flex flex-col sm:flex-row justify-end gap-2">
-        <button onclick="closePrintCenter()" class="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-slate-300 text-slate-600 text-xs font-semibold hover:bg-slate-50">Cancelar</button>
-        <button onclick="executeDownloadPDFFromModal()" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5"><i data-lucide="file-down" class="w-4 h-4"></i> Baixar .PDF</button>
-        <button onclick="executePrintCenter()" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5"><i data-lucide="printer" class="w-4 h-4"></i> Imprimir</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="delete-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 fade-in">
-      <div class="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mb-4"><i data-lucide="alert-triangle" class="w-6 h-6"></i></div>
-      <h3 class="text-lg font-bold text-slate-900">Confirmar Exclusão</h3>
-      <p id="delete-modal-text" class="text-sm text-slate-600 mt-2"></p>
-      <div class="mt-6 flex flex-col sm:flex-row justify-end gap-2.5">
-        <button onclick="closeDeleteModal()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-medium text-sm hover:bg-slate-50">Cancelar</button>
-        <button onclick="confirmDeleteActivity()" class="px-4 py-2.5 rounded-xl bg-red-600 text-white font-semibold text-sm hover:bg-red-700 flex items-center justify-center gap-2"><i data-lucide="trash-2" class="w-4 h-4"></i> Excluir</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="forgot-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 fade-in">
-      <div class="flex justify-between items-start mb-4">
-        <div class="w-11 h-11 rounded-xl bg-navy-50 text-navy-700 flex items-center justify-center"><i data-lucide="key-round" class="w-5 h-5"></i></div>
-        <button onclick="closeForgotModal()" class="text-slate-400 hover:text-slate-600 p-1" aria-label="Fechar"><i data-lucide="x" class="w-5 h-5"></i></button>
-      </div>
-      <h3 class="text-lg font-bold text-slate-900">Recuperar Acesso</h3>
-      <form id="forgot-step-1" onsubmit="requestPasswordReset(event)" class="mt-4 space-y-4">
-        <input type="email" id="forgot-email" required placeholder="seu@email.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-navy-700 outline-none text-sm" />
-        <div class="flex justify-end gap-2">
-          <button type="button" onclick="closeForgotModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 text-sm font-medium">Cancelar</button>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-navy-800 text-white text-sm font-semibold flex items-center gap-2"><i data-lucide="send" class="w-4 h-4"></i> Solicitar token</button>
-        </div>
-      </form>
-      <div id="forgot-step-2" class="hidden mt-4 space-y-4">
-        <div class="p-3 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-900 leading-relaxed">
-          <p class="font-bold mb-1">🔐 Modo demonstração</p>
-          <p>O token é exibido aqui em vez de enviado por e-mail (protótipo client-side).</p>
-        </div>
-        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
-          <p class="text-[11px] text-slate-500 uppercase font-bold tracking-wider mb-1">Seu token</p>
-          <p id="forgot-token-display" class="font-mono text-base font-bold text-slate-900 select-all"></p>
-        </div>
-        <form onsubmit="confirmPasswordReset(event)" class="space-y-3">
-          <input type="text" id="reset-token-input" required placeholder="Cole o token aqui" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono" />
-          <input type="password" id="reset-new-password" required minlength="8" placeholder="Nova senha (≥ 8 chars, 1 maiúscula, 1 número)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
-          <div class="flex justify-end gap-2">
-            <button type="button" onclick="closeForgotModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 text-sm font-medium">Cancelar</button>
-            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold">Redefinir</button>
-          </div>
-        </form>
-      </div>
-    </div>
-  </div>
-
-  <div id="profile-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
-    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 fade-in max-h-[92vh] overflow-y-auto">
-      <div class="flex justify-between items-start mb-4">
-        <div>
-          <h3 class="text-lg font-bold text-slate-900">Meu Perfil</h3>
-          <p class="text-xs text-slate-500">Edite seus dados cadastrais</p>
-        </div>
-        <button onclick="closeProfileModal()" class="text-slate-400 hover:text-slate-600 p-1" aria-label="Fechar"><i data-lucide="x" class="w-5 h-5"></i></button>
-      </div>
-      <form onsubmit="saveProfile(event)" class="space-y-4">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div class="sm:col-span-2">
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Nome completo</label>
-            <input type="text" id="profile-name" required minlength="3" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">E-mail</label>
-            <input type="email" id="profile-email" disabled class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-500" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">WhatsApp</label>
-            <input type="tel" id="profile-phone" placeholder="(11) 98765-4321" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Escola</label>
-            <input type="text" id="profile-school" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Disciplina(s)</label>
-            <input type="text" id="profile-subjects" placeholder="Ex: Matemática, Física" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
-          </div>
-          <div class="sm:col-span-2">
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Como prefere ser contatado</label>
-            <div class="flex flex-wrap gap-3 text-sm">
-              <label class="inline-flex items-center gap-1.5"><input type="radio" name="profile-contact-pref" value="email" class="w-4 h-4" /> <span>E-mail</span></label>
-              <label class="inline-flex items-center gap-1.5"><input type="radio" name="profile-contact-pref" value="whatsapp" class="w-4 h-4" /> <span>WhatsApp</span></label>
-              <label class="inline-flex items-center gap-1.5"><input type="radio" name="profile-contact-pref" value="both" class="w-4 h-4" /> <span>Ambos</span></label>
-            </div>
-          </div>
-        </div>
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeProfileModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 text-sm font-medium">Cancelar</button>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold flex items-center gap-2"><i data-lucide="save" class="w-4 h-4"></i> Salvar</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <div id="password-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 fade-in">
-      <div class="flex justify-between items-start mb-4">
-        <h3 class="text-lg font-bold text-slate-900">Alterar Senha</h3>
-        <button onclick="closePasswordModal()" class="text-slate-400 hover:text-slate-600 p-1" aria-label="Fechar"><i data-lucide="x" class="w-5 h-5"></i></button>
-      </div>
-      <form onsubmit="changePassword(event)" class="space-y-3">
-        <input type="password" id="pwd-current" required placeholder="Senha atual" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
-        <input type="password" id="pwd-new" required minlength="8" placeholder="Nova senha (≥ 8 chars, 1 maiúscula, 1 número)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
-        <input type="password" id="pwd-confirm" required placeholder="Confirmar nova senha" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closePasswordModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 text-sm font-medium">Cancelar</button>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-navy-800 text-white text-sm font-semibold">Alterar</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- ============================================================
-       TELA INICIAL (LOGIN + PROPOSTA 2: HERO PALCO INTERATIVO)
-       ============================================================ -->
-  <div id="view-login" class="min-h-screen flex flex-col lg:flex-row w-full">
-    <div class="lg:w-1/2 bg-gradient-to-br from-navy-900 via-navy-800 to-slate-900 text-white p-6 sm:p-10 lg:p-12 flex flex-col justify-between relative overflow-hidden">
-      <!-- Luzes ambientes suaves e leves para mobile e desktop -->
-      <div class="hero-ambient-orb pointer-events-none absolute -right-24 -top-24 w-80 sm:w-96 h-80 sm:h-96 bg-emerald-500/20 rounded-full blur-3xl"></div>
-      <div class="hero-ambient-orb-2 pointer-events-none absolute -left-24 -bottom-24 w-72 sm:w-80 h-72 sm:h-80 bg-indigo-500/20 rounded-full blur-3xl"></div>
-
-      <!-- Cabeçalho da marca -->
-      <div class="relative z-10 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <div class="w-11 h-11 rounded-xl bg-emerald-500 flex items-center justify-center shadow-lg shadow-emerald-500/25"><i data-lucide="qr-code" class="w-6 h-6 text-white"></i></div>
-          <div>
-            <span class="font-extrabold text-xl">Prof <span class="text-emerald-400">Qr Code</span></span>
-            <span class="block text-[11px] uppercase tracking-widest text-slate-400">Avaliação & Leitura Óptica</span>
-          </div>
-        </div>
-        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-emerald-300 font-mono text-xs font-bold">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> v2.3.2
-        </span>
-      </div>
-
-      <!-- PROPOSTA 2: PALCO INTERATIVO (HERO STAGE) -->
-      <div id="hero-interactive-stage" class="relative z-10 my-6 sm:my-8 max-w-xl w-full space-y-4">
-        <!-- Barra de seletores/chips (deslizável no celular ao alcance do polegar) -->
-        <div class="flex items-center justify-between gap-2">
-          <div class="stage-chips-bar" role="tablist" aria-label="Modos da plataforma">
-            <button type="button" role="tab" aria-selected="true" data-stage-idx="0" onclick="selectHeroStage(0)" class="stage-chip active px-3.5 py-2 rounded-xl border border-white/15 bg-white/5 text-slate-300 hover:text-white text-xs font-semibold flex items-center gap-1.5">
-              <i data-lucide="printer" class="w-3.5 h-3.5 text-emerald-400"></i>
-              <span>1. Folhas A4 + QR</span>
+  <main class="app-split">
+    <!-- PAINEL ESQUERDO: APRESENTAÇÃO -->
+    <section class="presentation-panel" aria-label="Apresentação do sistema">
+      <div>
+        <div class="top-nav">
+          <div class="tabs-group" role="tablist">
+            <button class="tab-btn" role="tab" data-step="0" aria-selected="false">
+              <span>📄</span> 1. Folhas A4 + QR
             </button>
-            <button type="button" role="tab" aria-selected="false" data-stage-idx="1" onclick="selectHeroStage(1)" class="stage-chip px-3.5 py-2 rounded-xl border border-white/15 bg-white/5 text-slate-300 hover:text-white text-xs font-semibold flex items-center gap-1.5">
-              <i data-lucide="camera" class="w-3.5 h-3.5 text-emerald-400"></i>
-              <span>2. Leitura OMR</span>
+            <button class="tab-btn" role="tab" data-step="1" aria-selected="false">
+              <span>📷</span> 2. Leitura OMR
             </button>
-            <button type="button" role="tab" aria-selected="false" data-stage-idx="2" onclick="selectHeroStage(2)" class="stage-chip px-3.5 py-2 rounded-xl border border-white/15 bg-white/5 text-slate-300 hover:text-white text-xs font-semibold flex items-center gap-1.5">
-              <i data-lucide="bar-chart-3" class="w-3.5 h-3.5 text-emerald-400"></i>
-              <span>3. Diagnóstico</span>
+            <button class="tab-btn active" role="tab" data-step="2" aria-selected="true">
+              <span>📊</span> 3. Diagnóstico
             </button>
           </div>
-          <button type="button" onclick="toggleHeroAutoPlay()" id="hero-autoplay-btn" class="px-2.5 py-2 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 text-slate-300 text-[11px] font-mono flex items-center gap-1 shrink-0" title="Pausar/Retomar rotação automática">
-            <span id="hero-autoplay-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
-            <span id="hero-autoplay-label" class="hidden sm:inline">Auto</span>
+
+          <button id="autoToggle" class="auto-btn" type="button" title="Alternar reprodução automática">
+            <span class="auto-dot"></span>
+            <span id="autoLabel">Auto</span>
           </button>
         </div>
 
-        <!-- Barra de progresso sutil do palco -->
-        <div class="w-full h-1 bg-white/10 rounded-full overflow-hidden">
-          <div id="hero-stage-progress" class="h-full bg-gradient-to-r from-emerald-400 to-teal-300 transition-all duration-300" style="width:33.33%"></div>
-        </div>
-
-        <!-- Conteúdo dinâmico do palco (suporta toque / swipe horizontal no celular) -->
-        <div id="hero-stage-panel" class="stage-panel-anim space-y-4">
-          <div class="space-y-2">
-            <span id="stage-eyebrow" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-[11px] font-bold uppercase tracking-wider">
-              Etapa 01 • Preparação Inteligente
-            </span>
-            <h1 id="stage-title" class="text-2xl sm:text-3xl lg:text-4xl font-extrabold leading-tight">
-              Gere folhas A4 com QR único por aluno em segundos.
-            </h1>
-            <p id="stage-desc" class="text-slate-300 text-sm sm:text-base leading-relaxed">
-              Importe a lista da turma, configure o gabarito oficial com pesos e imprima até 4 cartões por folha A4 com âncoras ópticas.
-            </p>
-          </div>
-
-          <!-- Cartão visual interativo do palco -->
-          <div id="stage-visual-box" class="stage-visual-card rounded-2xl bg-white/[0.06] border border-white/15 backdrop-blur-md p-4 sm:p-5 shadow-2xl">
-            <!-- Renderizado dinamicamente via JS -->
-          </div>
-        </div>
-
-        <!-- Métricas dinâmicas do palco -->
-        <div class="grid grid-cols-3 gap-3 sm:gap-4 pt-3 border-t border-white/10">
-          <div>
-            <p id="stage-stat-1-val" class="text-xl sm:text-2xl font-extrabold text-emerald-400 transition-all">Até 4x</p>
-            <p id="stage-stat-1-lbl" class="text-[11px] sm:text-xs text-slate-400 mt-0.5">Economia de papel</p>
-          </div>
-          <div>
-            <p id="stage-stat-2-val" class="text-xl sm:text-2xl font-extrabold text-white transition-all">QR Único</p>
-            <p id="stage-stat-2-lbl" class="text-[11px] sm:text-xs text-slate-400 mt-0.5">Identificação auto</p>
-          </div>
-          <div>
-            <p id="stage-stat-3-val" class="text-xl sm:text-2xl font-extrabold text-emerald-400 transition-all">A4 / PDF</p>
-            <p id="stage-stat-3-lbl" class="text-[11px] sm:text-xs text-slate-400 mt-0.5">Pronto p/ imprimir</p>
-          </div>
+        <div class="progress-track">
+          <div id="progressBar" class="progress-fill" style="width: 100%;"></div>
         </div>
       </div>
 
-      <!-- Rodapé institucional -->
-      <div class="relative z-10 pt-4 border-t border-white/10 flex flex-wrap justify-between gap-2 text-xs text-slate-300">
-        <span><strong>Prof. Eduardo Oliveira</strong> — em fase de testes</span>
-        <span class="font-mono text-emerald-400">v2.3.2</span>
-      </div>
-    </div>
-
-    <div class="lg:w-1/2 flex justify-center items-center p-6 sm:p-12 bg-white">
-      <div class="w-full max-w-md">
-        <h2 class="text-2xl font-bold text-slate-900 mb-1">Acesso ao Portal Docente</h2>
-        <p class="text-sm text-slate-500 mb-6">Entre com suas credenciais ou crie uma conta.</p>
-
-        <div id="login-error-alert" class="hidden mb-5 p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
-          <p class="font-semibold">Falha na autenticação</p>
-          <p id="login-error-msg" class="text-xs mt-0.5"></p>
-        </div>
-
-        <form onsubmit="handleLogin(event)" class="space-y-4">
-          <div>
-            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">E-mail</label>
-            <input type="email" id="login-email" autocomplete="email" placeholder="seu@email.com" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-navy-700 outline-none text-sm" />
-          </div>
-          <div>
-            <div class="flex justify-between mb-1.5">
-              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Senha</label>
-              <button type="button" onclick="openForgotModal()" class="text-xs font-semibold text-navy-700 hover:text-emerald-600">Esqueci</button>
+      <!-- ÁREA CENTRAL DOS SLIDES -->
+      <div class="slide-viewport">
+        <!-- SLIDE 1 -->
+        <article class="slide-content" data-slide="0">
+          <span class="stage-badge">ETAPA 01 • GERAÇÃO AUTOMÁTICA</span>
+          <h1 class="slide-title">Gere folhas de respostas personalizadas em A4.</h1>
+          <p class="slide-desc">
+            Cada folha inclui um código QR único por aluno e marcas fiduciais de alta precisão para leitura sem falhas em qualquer impressora comum.
+          </p>
+          <div class="demo-card">
+            <div class="metric-row">
+              <div class="metric-header">
+                <span class="metric-label">Turma 3º Ano A • 35 folhas geradas</span>
+                <span class="metric-value-ok">Pronto para imprimir</span>
+              </div>
+              <div class="bar-bg"><div class="bar-fill-ok" style="width: 100%;"></div></div>
             </div>
-            <input type="password" id="login-password" autocomplete="current-password" placeholder="••••••••" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-navy-700 outline-none text-sm" />
+            <div class="demo-card-footer">
+              <span>Formato: <strong>PDF A4 (300 DPI)</strong></span>
+              <span class="export-link">QR Code individual ativo ✓</span>
+            </div>
           </div>
-          <button type="submit" class="w-full py-3 rounded-xl bg-navy-800 hover:bg-navy-900 text-white font-semibold text-sm flex items-center justify-center gap-2">Entrar <i data-lucide="arrow-right" class="w-4 h-4"></i></button>
+        </article>
+
+        <!-- SLIDE 2 -->
+        <article class="slide-content" data-slide="1">
+          <span class="stage-badge">ETAPA 02 • VISÃO COMPUTACIONAL OMR</span>
+          <h1 class="slide-title">Corrija provas inteiras pela câmara em segundos.</h1>
+          <p class="slide-desc">
+            Aponte o telemóvel ou webcam para o gabarito: o sistema corrige perspetiva, iluminação e identifica as marcações automaticamente.
+          </p>
+          <div class="demo-card">
+            <div class="metric-row">
+              <div class="metric-header">
+                <span class="metric-label">Leitura óptica • 20 questões</span>
+                <span class="metric-value-ok">0,4s por folha</span>
+              </div>
+              <div class="bar-bg"><div class="bar-fill-ok" style="width: 96%;"></div></div>
+            </div>
+            <div class="demo-card-footer">
+              <span>Precisão de leitura: <strong>99,8%</strong></span>
+              <span class="export-link">Deteção de rasuras ativa ✓</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- SLIDE 3 (DIAGNÓSTICO - CORRIGIDO E ESTÁVEL) -->
+        <article class="slide-content active" data-slide="2">
+          <span class="stage-badge">ETAPA 03 • ANALYTICS PEDAGÓGICO</span>
+          <h1 class="slide-title">Identifique acertos, erros e distratores por questão.</h1>
+          <p class="slide-desc">
+            Analize o ranking da turma por faixa de desempenho e exporte relatórios consolidados em PDF ou CSV com um toque.
+          </p>
+
+          <div class="demo-card">
+            <div class="metric-row">
+              <div class="metric-header">
+                <span class="metric-label">01 • Gabarito (A)</span>
+                <span class="metric-value-ok">88% acertos</span>
+              </div>
+              <div class="bar-bg">
+                <div class="bar-fill-ok"></div>
+              </div>
+            </div>
+
+            <div class="metric-row">
+              <div class="metric-header">
+                <span class="metric-label">04 • Distrator (C)</span>
+                <span class="metric-value-warn">42% acertos • Atenção</span>
+              </div>
+              <div class="bar-bg">
+                <div class="bar-fill-warn"></div>
+              </div>
+            </div>
+
+            <div class="demo-card-footer">
+              <span>Média da turma: <strong>7.4</strong></span>
+              <span class="export-link">Relatório pronto ↓</span>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <div>
+        <div class="highlights-grid">
+          <div class="highlight-item">
+            <h4>100%</h4>
+            <p>Por questão</p>
+          </div>
+          <div class="highlight-item">
+            <h4>Distrator</h4>
+            <p>Análise de erro</p>
+          </div>
+          <div class="highlight-item">
+            <h4>CSV / PDF</h4>
+            <p>Exportação rápida</p>
+          </div>
+        </div>
+
+        <footer class="panel-footer">
+          <span><strong>Eduardo Oliveira</strong> — em fase de testes</span>
+          <span class="version-tag">v2.3.2</span>
+        </footer>
+      </div>
+    </section>
+
+    <!-- PAINEL DIREITO: LOGIN -->
+    <section class="auth-panel" aria-label="Autenticação">
+      <div class="auth-box">
+        <p class="auth-subtitle">Entre com suas credenciais ou crie uma conta.</p>
+
+        <form onsubmit="event.preventDefault();">
+          <div class="form-group">
+            <div class="label-row">
+              <label for="email">E-mail</label>
+            </div>
+            <input id="email" type="email" placeholder="seu@email.com" required />
+          </div>
+
+          <div class="form-group">
+            <div class="label-row">
+              <label for="password">Senha</label>
+              <a href="#" class="forgot-link">Esqueci</a>
+            </div>
+            <input id="password" type="password" value="••••••••••" required />
+          </div>
+
+          <button type="submit" class="btn-primary">Entrar →</button>
         </form>
 
-        <div class="relative my-6"><div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-200"></div></div><div class="relative flex justify-center text-xs uppercase"><span class="bg-white px-3 text-slate-400 font-medium">ou</span></div></div>
+        <div class="divider">OU</div>
 
-        <button type="button" onclick="showRegister()" class="w-full py-3 rounded-xl border-2 border-emerald-500 text-emerald-700 hover:bg-emerald-50 font-semibold text-sm flex items-center justify-center gap-2"><i data-lucide="user-plus" class="w-4 h-4"></i> Criar Conta</button>
+        <button type="button" class="btn-outline-green">👤+ Criar Conta</button>
+        <button type="button" class="btn-demo">⚡ Acesso Rápido (Demonstração)</button>
 
-        <div class="mt-4">
-          <button type="button" onclick="quickDemoLogin()" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs flex items-center justify-center gap-2"><i data-lucide="zap" class="w-3.5 h-3.5"></i> Acesso Rápido (Demonstração)</button>
-        </div>
-
-        <p class="mt-6 text-center text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-3">Prof Qr Code v2.3.2 • <strong>Protótipo</strong> — autenticação client-side, não use senhas reais</p>
-      </div>
-    </div>
-  </div>
-
-  <div id="view-register" class="hidden min-h-screen flex flex-col lg:flex-row w-full">
-    <div class="lg:w-1/2 bg-gradient-to-br from-navy-900 via-navy-800 to-slate-900 text-white p-6 sm:p-10 lg:p-14 flex flex-col justify-between relative overflow-hidden">
-      <div class="absolute -right-24 -top-24 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl"></div>
-      <div class="relative z-10 flex items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <div class="w-11 h-11 rounded-xl bg-emerald-500 flex items-center justify-center"><i data-lucide="qr-code" class="w-6 h-6 text-white"></i></div>
-          <span class="font-extrabold text-xl">Prof <span class="text-emerald-400">Qr Code</span></span>
+        <div class="prototype-note">
+          <strong>Prof Qr Code v2.3.2</strong> • Protótipo — autenticação client-side, não use senhas reais
         </div>
       </div>
-      <div class="relative z-10 my-8 max-w-lg">
-        <h1 class="text-2xl sm:text-3xl font-extrabold leading-tight">Crie sua conta de professor.</h1>
-        <p class="text-slate-300 mt-3 text-sm">Seus dados ficam no seu dispositivo (localStorage). Não há servidor — protótipo client-side.</p>
-      </div>
-      <div class="relative z-10 pt-4 border-t border-white/10 text-xs text-slate-300">Prof. Eduardo Oliveira — v2.3.2</div>
-    </div>
-
-    <div class="lg:w-1/2 flex justify-center items-start sm:items-center p-6 sm:p-12 bg-white overflow-y-auto">
-      <div class="w-full max-w-md py-4">
-        <div class="flex justify-between items-center mb-6">
-          <div>
-            <h2 class="text-2xl font-bold text-slate-900">Criar Conta</h2>
-            <p class="text-sm text-slate-500">Dados obrigatórios marcados com *</p>
-          </div>
-          <button onclick="showLogin()" class="text-xs font-semibold text-navy-700 hover:text-emerald-600 flex items-center gap-1"><i data-lucide="arrow-left" class="w-3 h-3"></i> Voltar</button>
-        </div>
-
-        <div id="register-error-alert" class="hidden mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs"></div>
-
-        <form onsubmit="handleRegister(event)" class="space-y-4">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Nome completo *</label>
-            <input type="text" id="reg-name" required minlength="3" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-navy-700 outline-none" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">E-mail institucional *</label>
-            <input type="email" id="reg-email" required autocomplete="email" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-navy-700 outline-none" />
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">WhatsApp</label>
-              <input type="tel" id="reg-phone" placeholder="(11) 98765-4321" oninput="maskPhone(this)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Escola *</label>
-              <input type="text" id="reg-school" required minlength="3" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
-            </div>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Disciplina(s)</label>
-            <input type="text" id="reg-subjects" placeholder="Ex: Matemática, Física" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Como prefere ser contatado</label>
-            <div class="flex flex-wrap gap-3 text-sm">
-              <label class="inline-flex items-center gap-1.5"><input type="radio" name="reg-contact-pref" value="email" checked class="w-4 h-4" /> E-mail</label>
-              <label class="inline-flex items-center gap-1.5"><input type="radio" name="reg-contact-pref" value="whatsapp" class="w-4 h-4" /> WhatsApp</label>
-              <label class="inline-flex items-center gap-1.5"><input type="radio" name="reg-contact-pref" value="both" class="w-4 h-4" /> Ambos</label>
-            </div>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Senha *</label>
-            <input type="password" id="reg-password" required minlength="8" autocomplete="new-password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
-            <p class="text-[11px] text-slate-500 mt-1">Mínimo 8 caracteres, 1 maiúscula, 1 número.</p>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Confirmar senha *</label>
-            <input type="password" id="reg-password-confirm" required autocomplete="new-password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
-          </div>
-          <label class="flex items-start gap-2 text-xs text-slate-600">
-            <input type="checkbox" id="reg-terms" required class="w-4 h-4 mt-0.5" />
-            <span>Concordo que este é um protótipo e que meus dados ficam no meu dispositivo (sem servidor).</span>
-          </label>
-          <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm flex items-center justify-center gap-2"><i data-lucide="user-check" class="w-4 h-4"></i> Criar conta</button>
-        </form>
-      </div>
-    </div>
-  </div>
-  
-  <div id="app-shell" class="hidden flex-col min-h-screen w-full">
-    <header class="bg-navy-900 text-white border-b border-navy-800 sticky top-0 z-30 no-print w-full">
-      <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 sm:h-16 flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5 cursor-pointer" onclick="navigateTo('dashboard')">
-          <div class="w-9 h-9 rounded-lg bg-emerald-500 flex items-center justify-center"><i data-lucide="qr-code" class="w-5 h-5 text-white"></i></div>
-          <div class="flex items-center gap-1.5 flex-wrap">
-            <span class="font-extrabold text-base sm:text-lg">Prof <span class="text-emerald-400">Qr Code</span></span>
-            <span class="px-2 py-0.5 text-[10px] font-semibold uppercase bg-navy-800 text-slate-300 rounded-md border border-slate-700 hidden sm:inline">Painel</span>
-            <span class="px-1.5 py-0.5 text-[10px] font-mono font-semibold bg-emerald-500/20 text-emerald-300 rounded border border-emerald-500/30">v2.3.2</span>
-          </div>
-        </div>
-
-        <div class="flex items-center gap-2 sm:gap-3 shrink-0">
-          <button id="user-menu-btn" onclick="toggleUserMenu()" class="flex items-center gap-2 p-1 rounded-lg hover:bg-navy-800 transition" aria-label="Menu do usuário">
-            <div class="hidden md:block text-right">
-              <p id="header-user-name" class="text-sm font-semibold leading-none">—</p>
-              <p class="text-[11px] text-emerald-400 mt-1">Portal Educacional</p>
-            </div>
-            <div id="header-user-avatar" class="w-9 h-9 rounded-full bg-navy-700 border border-slate-600 flex items-center justify-center font-bold text-sm text-emerald-300">--</div>
-          </button>
-          <button onclick="toggleMobileNav()" class="sm:hidden p-2 rounded-lg hover:bg-navy-800" aria-label="Menu"><i data-lucide="menu" class="w-5 h-5"></i></button>
-        </div>
-
-        <div id="user-menu" class="hidden absolute right-2 top-14 mt-1 w-56 bg-white text-slate-800 rounded-xl shadow-xl border border-slate-200 z-40 py-1">
-          <button onclick="openProfileModal()" class="w-full text-left px-4 py-2.5 text-sm hover:bg-slate-50 flex items-center gap-2"><i data-lucide="user" class="w-4 h-4 text-slate-500"></i> Meu perfil</button>
-          <button onclick="openPasswordModal()" class="w-full text-left px-4 py-2.5 text-sm hover:bg-slate-50 flex items-center gap-2"><i data-lucide="key" class="w-4 h-4 text-slate-500"></i> Alterar senha</button>
-          <div class="border-t border-slate-100 my-1"></div>
-          <button onclick="logout()" class="w-full text-left px-4 py-2.5 text-sm hover:bg-red-50 text-red-600 flex items-center gap-2"><i data-lucide="log-out" class="w-4 h-4"></i> Sair</button>
-        </div>
-      </div>
-
-      <nav id="nav-modules-wrap" class="bg-navy-800/90 border-t border-slate-700/60 w-full">
-        <div class="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 py-2 grid grid-cols-2 sm:grid-cols-3 lg:flex gap-1.5 text-[11px] sm:text-xs" id="nav-modules">
-          <button onclick="navigateTo('dashboard')" id="nav-dashboard" class="nav-pill lg:flex-1 px-2.5 py-2 rounded-lg font-medium flex items-center justify-center gap-1.5"><i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i><span>M2: Dashboard</span></button>
-          <button onclick="navigateTo('create')" id="nav-create" class="nav-pill lg:flex-1 px-2.5 py-2 rounded-lg font-medium flex items-center justify-center gap-1.5"><i data-lucide="file-check-2" class="w-3.5 h-3.5"></i><span>M3: Gabarito</span></button>
-          <button onclick="navigateTo('prepare')" id="nav-prepare" class="nav-pill lg:flex-1 px-2.5 py-2 rounded-lg font-medium flex items-center justify-center gap-1.5"><i data-lucide="printer" class="w-3.5 h-3.5"></i><span>M4: Impressão</span></button>
-          <button onclick="navigateTo('omr')" id="nav-omr" class="nav-pill lg:flex-1 px-2.5 py-2 rounded-lg font-medium flex items-center justify-center gap-1.5"><i data-lucide="camera" class="w-3.5 h-3.5"></i><span>M5: OMR</span></button>
-          <button onclick="navigateTo('reports')" id="nav-reports" class="nav-pill col-span-2 sm:col-span-1 lg:flex-1 px-2.5 py-2 rounded-lg font-medium flex items-center justify-center gap-1.5"><i data-lucide="bar-chart-3" class="w-3.5 h-3.5"></i><span>M6: Relatórios</span></button>
-        </div>
-      </nav>
-    </header>
-
-    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8">
-      <section id="module-dashboard" class="space-y-6 fade-in">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Painel do Docente</h1>
-            <p class="text-xs sm:text-sm text-slate-500">Gerencie avaliações, imprima folhas, escaneie gabaritos e analise resultados.</p>
-          </div>
-          <button onclick="startNewActivity()" class="w-full sm:w-auto px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-md flex items-center justify-center gap-2"><i data-lucide="plus-circle" class="w-5 h-5"></i> Nova Atividade</button>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
-            <div class="w-12 h-12 rounded-xl bg-navy-50 text-navy-700 flex items-center justify-center"><i data-lucide="file-text" class="w-6 h-6"></i></div>
-            <div><p class="text-xs font-semibold uppercase text-slate-400">Avaliações</p><p id="kpi-total-exams" class="text-2xl font-extrabold text-slate-900">0</p></div>
-          </div>
-          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
-            <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i data-lucide="users" class="w-6 h-6"></i></div>
-            <div><p class="text-xs font-semibold uppercase text-slate-400">Alunos Avaliados</p><p id="kpi-total-students" class="text-2xl font-extrabold text-slate-900">0</p></div>
-          </div>
-          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4">
-            <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center"><i data-lucide="award" class="w-6 h-6"></i></div>
-            <div><p class="text-xs font-semibold uppercase text-slate-400">Média Geral</p><p id="kpi-avg-score" class="text-2xl font-extrabold text-slate-900">0.0</p></div>
-          </div>
-        </div>
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-            <div class="relative lg:col-span-2">
-              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-              <input type="text" id="filter-search" oninput="renderDashboard()" placeholder="Buscar título..." class="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-navy-700 outline-none" />
-            </div>
-            <select id="filter-school" onchange="renderDashboard()" class="px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white"><option value="">Escolas</option></select>
-            <select id="filter-class" onchange="renderDashboard()" class="px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white"><option value="">Turmas</option></select>
-            <div class="flex gap-2">
-              <select id="filter-subject" onchange="renderDashboard()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white"><option value="">Disciplinas</option></select>
-              <button onclick="resetDashboardFilters()" class="px-3 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600" title="Limpar"><i data-lucide="rotate-ccw" class="w-4 h-4"></i></button>
-            </div>
-          </div>
-        </div>
-        <div id="activities-list" class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5"></div>
-      </section>
-
-      <section id="module-create" class="hidden space-y-6 fade-in">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <span class="text-xs font-bold uppercase text-emerald-600">Módulo 3</span>
-            <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Cadastro & Gabarito Oficial</h1>
-          </div>
-          <button onclick="navigateTo('dashboard')" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-700 text-sm font-medium">Voltar</button>
-        </div>
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div class="lg:col-span-7 space-y-6">
-            <div class="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-              <h2 class="text-base font-bold text-slate-900 flex items-center gap-2"><i data-lucide="clipboard-list" class="w-5 h-5 text-navy-700"></i> Identificação</h2>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <input type="text" id="form-school" oninput="updateLivePreview()" placeholder="Escola" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
-                <input type="text" id="form-subject" oninput="updateLivePreview()" placeholder="Disciplina" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
-                <input type="text" id="form-class" oninput="updateLivePreview()" placeholder="Turma" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
-                <input type="date" id="form-date" oninput="updateLivePreview()" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
-                <input type="text" id="form-title" oninput="updateLivePreview()" placeholder="Título da prova" class="sm:col-span-2 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
-              </div>
-              <div class="pt-3 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div><label class="block text-xs font-semibold text-slate-600 mb-1">Questões</label><input type="number" id="form-questions" min="5" max="50" value="10" oninput="updateFormConfig()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-center" /></div>
-                <div><label class="block text-xs font-semibold text-slate-600 mb-1">Alternativas</label>
-                  <select id="form-options" onchange="updateFormConfig()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold bg-white">
-                    <option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5" selected>5</option>
-                  </select>
-                </div>
-                <div><label class="block text-xs font-semibold text-slate-600 mb-1">Colunas</label>
-                  <select id="form-columns" onchange="updateLivePreview()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold bg-white">
-                    <option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option>
-                  </select>
-                </div>
-                <div><label class="block text-xs font-semibold text-slate-600 mb-1">Nota Máx.</label><input type="number" id="form-max-score" min="1" max="100" step="0.5" value="10" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-center" /></div>
-              </div>
-            </div>
-            <div class="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-              <div class="flex flex-wrap justify-between items-center gap-2">
-                <h2 class="text-base font-bold text-slate-900 flex items-center gap-2"><i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600"></i> Gabarito & Pesos</h2>
-                <div class="flex gap-2">
-                  <button onclick="clearOfficialKey()" class="px-3 py-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-semibold">Limpar</button>
-                  <button onclick="autoFillOfficialKey()" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5"><i data-lucide="wand-2" class="w-3.5 h-3.5"></i> Aleatório</button>
-                </div>
-              </div>
-              <div id="official-key-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-80 overflow-y-auto pr-1"></div>
-            </div>
-          </div>
-          <div class="lg:col-span-5">
-            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm lg:sticky lg:top-28">
-              <div class="flex justify-between items-center mb-3">
-                <span class="text-xs font-bold uppercase text-slate-500">Pré-visualização A4</span>
-                <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[11px] font-semibold">Live</span>
-              </div>
-              <div id="live-sheet-preview" class="border-2 border-slate-300 rounded-xl p-3 bg-white shadow-inner"></div>
-              <div class="mt-5 pt-4 border-t border-slate-100 grid grid-cols-2 gap-2.5">
-                <button onclick="saveActivityOnly()" class="py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold text-xs flex items-center justify-center gap-1.5"><i data-lucide="save" class="w-4 h-4"></i> Salvar</button>
-                <button onclick="approveAndProceedToPrepare()" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs flex items-center justify-center gap-1.5"><i data-lucide="check" class="w-4 h-4"></i> Homologar</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section id="module-prepare" class="hidden space-y-6 fade-in">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 no-print">
-          <div>
-            <span class="text-xs font-bold uppercase text-indigo-600">Módulo 4</span>
-            <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Preparação & Impressão</h1>
-            <p id="prepare-subtitle" class="text-xs sm:text-sm text-slate-500">Importe alunos e gere folhas A4.</p>
-          </div>
-          <button onclick="navigateTo('omr')" class="px-4 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-900 text-white text-sm font-semibold flex items-center gap-2">Ir para OMR <i data-lucide="arrow-right" class="w-4 h-4"></i></button>
-        </div>
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div class="lg:col-span-4 space-y-5 no-print">
-            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-              <h2 class="text-base font-bold text-slate-900 flex items-center gap-2"><i data-lucide="file-spreadsheet" class="w-5 h-5 text-emerald-600"></i> Lista de Alunos</h2>
-              <button onclick="downloadTemplateCSV()" class="w-full py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold text-xs flex items-center justify-center gap-2"><i data-lucide="download" class="w-4 h-4"></i> Modelo .CSV</button>
-              <label class="w-full py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 font-semibold text-xs flex items-center justify-center gap-2 cursor-pointer">
-                <i data-lucide="upload" class="w-4 h-4"></i> Importar .CSV
-                <input type="file" id="csv-upload-input" accept=".csv,.txt" onchange="handleImportCSV(event)" class="hidden" />
-              </label>
-              <button onclick="loadSampleStudents()" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs flex items-center justify-center gap-1.5"><i data-lucide="users-round" class="w-3.5 h-3.5"></i> Turma Exemplo (12)</button>
-              <form onsubmit="addManualStudent(event)" class="pt-4 border-t border-slate-200 space-y-3">
-                <input type="text" id="manual-student-name" required placeholder="Nome do aluno" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs" />
-                <select id="manual-student-status" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs bg-white font-semibold">
-                  <option value="Ativo">Ativo</option><option value="Transferido">Transferido</option>
-                </select>
-                <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5"><i data-lucide="user-plus" class="w-4 h-4"></i> Adicionar</button>
-              </form>
-              <div class="pt-2">
-                <span class="text-xs font-bold text-slate-700">Alunos (<span id="prepare-student-count">0</span>)</span>
-                <div id="prepare-student-list" class="mt-2 max-h-60 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl"></div>
-              </div>
-            </div>
-          </div>
-          <div class="lg:col-span-8 space-y-4">
-            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3 no-print">
-              <div class="flex flex-col sm:flex-row justify-between gap-3">
-                <div class="grid grid-cols-2 sm:flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
-                  <button onclick="setPreparePreviewTab('sheets')" id="btn-mode-sheets" class="px-3 py-2 rounded-lg text-xs font-semibold bg-white text-navy-900 shadow-sm">Gabaritos</button>
-                  <button onclick="setPreparePreviewTab('roster')" id="btn-mode-roster" class="px-3 py-2 rounded-lg text-xs font-semibold text-slate-600">Lista</button>
-                </div>
-                <div class="grid grid-cols-3 sm:flex gap-2">
-                  <button onclick="savePrepareCSV()" class="px-3 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs flex items-center justify-center gap-1.5"><i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i> .CSV</button>
-                  <button onclick="savePreparePDF()" class="px-3 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs flex items-center justify-center gap-1.5"><i data-lucide="file-down" class="w-4 h-4"></i> .PDF</button>
-                  <button onclick="openPrintCenter('prepare')" class="px-3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs flex items-center justify-center gap-1.5"><i data-lucide="printer" class="w-4 h-4"></i> Imprimir</button>
-                </div>
-              </div>
-              <div id="prepare-packing-bar" class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2.5">
-                <div class="flex items-center gap-2">
-                  <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center"><i data-lucide="layers" class="w-4 h-4"></i></span>
-                  <div>
-                    <p id="packing-yield-badge" class="text-xs font-bold text-emerald-800">A4 otimizado</p>
-                    <p id="packing-yield-sub" class="text-[11px] text-slate-500">Cada gabarito íntegro.</p>
-                  </div>
-                </div>
-                <select id="packing-override-select" onchange="setPackingMode(this.value)" class="px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold bg-white">
-                  <option value="auto">Automático</option><option value="4">4/folha</option><option value="2">2/folha</option><option value="1">1/folha</option>
-                </select>
-              </div>
-            </div>
-            <div id="printable-area" class="space-y-6 mobile-scroll-x"></div>
-          </div>
-        </div>
-      </section>
-
-      <section id="module-omr" class="hidden space-y-6 fade-in">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <span class="text-xs font-bold uppercase text-emerald-600">Módulo 5 • Visão Computacional</span>
-            <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Leitura OMR Real</h1>
-            <p class="text-xs sm:text-sm text-slate-500">QR Code + OpenCV (busca de contornos e preenchimento).</p>
-          </div>
-          <button onclick="stopOMRCamera(); navigateTo('reports')" class="px-4 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-900 text-white text-sm font-semibold flex items-center gap-2">Ver Relatórios <i data-lucide="bar-chart-3" class="w-4 h-4"></i></button>
-        </div>
-
-        <div id="cv-loading-warning" class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-900 text-xs flex items-center gap-3 mb-4">
-          <i data-lucide="loader" class="w-4 h-4 animate-spin text-indigo-600"></i>
-          <span>Carregando motor de Visão Computacional (OpenCV)...</span>
-        </div>
-
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row justify-between gap-4">
-          <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
-            <label class="text-xs font-bold uppercase text-slate-500">Aluno:</label>
-            <select id="omr-student-select" onchange="selectScanCandidate(this.value)" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold bg-white sm:min-w-[260px] focus:ring-2 focus:ring-emerald-500 outline-none"></select>
-          </div>
-          <div class="flex items-center gap-4">
-            <div class="text-right"><p class="text-xs text-slate-500">Progresso</p><p id="omr-progress-text" class="text-sm font-bold text-slate-900">0 de 0</p></div>
-            <div class="w-32 h-2.5 bg-slate-100 rounded-full overflow-hidden"><div id="omr-progress-bar" class="h-full bg-emerald-500 transition-all" style="width:0%"></div></div>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div class="lg:col-span-5 space-y-4">
-            <div class="bg-slate-900 rounded-2xl p-4 text-white shadow-xl border border-slate-800 relative overflow-hidden">
-              <div class="flex items-center justify-between mb-3 gap-2">
-                <span class="inline-flex items-center gap-2 text-xs font-semibold text-slate-300">
-                  <span id="omr-camera-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
-                  <span id="omr-camera-status-text">Câmera em espera</span>
-                </span>
-              </div>
-
-              <div class="relative aspect-[3/4] max-h-[440px] mx-auto bg-slate-950 rounded-xl border-2 border-slate-700 overflow-hidden">
-                <div class="frame-guide"></div>
-                <div class="scan-line"></div>
-                <video id="omr-video" playsinline autoplay muted class="hidden w-full h-full object-cover"></video>
-                <canvas id="omr-capture-canvas" class="hidden w-full h-full object-contain bg-slate-950"></canvas>
-                <canvas id="omr-overlay-canvas" class="omr-overlay-canvas"></canvas>
-                <div id="omr-camera-feed" class="w-full h-full bg-slate-950 flex flex-col justify-center items-center text-center p-4">
-                  <div class="text-5xl mb-2">📷</div>
-                  <p class="text-white font-bold text-sm">Câmera desligada</p>
-                </div>
-              </div>
-
-              <div class="mt-3 flex items-center justify-between text-[11px]">
-                <span id="omr-qr-badge" class="font-mono bg-slate-800 px-2.5 py-1 rounded-md text-emerald-300">QR: aguardando</span>
-                <span id="omr-frame-badge" class="font-mono bg-slate-800 px-2.5 py-1 rounded-md text-slate-300">OMR: —</span>
-              </div>
-
-              <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <button id="btn-toggle-camera" onclick="toggleOMRCamera()" class="py-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5">
-                  <i data-lucide="video" class="w-4 h-4"></i> <span id="btn-toggle-camera-label">Ativar Câmera</span>
-                </button>
-                <button onclick="captureAndProcessOMRFrame()" class="py-3 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white font-bold text-xs flex items-center justify-center gap-1.5">
-                  <i data-lucide="aperture" class="w-4 h-4"></i> Capturar & Ler
-                </button>
-              </div>
-
-              <label class="mt-2 w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 font-semibold text-xs flex items-center justify-center gap-2 cursor-pointer">
-                <i data-lucide="image-plus" class="w-4 h-4 text-emerald-400"></i> Enviar Foto
-                <input type="file" id="omr-photo-input" accept="image/*" capture="environment" onchange="handleOMRPhotoUpload(event)" class="hidden" />
-              </label>
-            </div>
-          </div>
-
-          <div class="lg:col-span-7 space-y-4">
-            <div class="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5">
-              <div class="flex flex-col sm:flex-row justify-between gap-4 pb-4 border-b border-slate-100">
-                <div>
-                  <h2 id="omr-review-student-name" class="text-base sm:text-lg font-bold text-slate-900">Selecione um aluno</h2>
-                </div>
-                <div class="flex items-center gap-3 bg-slate-50 px-4 py-2.5 rounded-2xl border border-slate-200">
-                  <div class="text-right"><span class="block text-[10px] font-bold uppercase text-slate-400">Nota</span><span id="omr-live-hits" class="text-xs font-medium text-slate-600">0/0</span></div>
-                  <div id="omr-live-score-badge" class="px-3.5 py-1.5 rounded-xl font-extrabold text-xl bg-slate-200 text-slate-700">0.0</div>
-                </div>
-              </div>
-              <div id="omr-review-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[360px] overflow-y-auto pr-1"></div>
-              <div class="pt-3 border-t border-slate-100 grid grid-cols-2 gap-2.5">
-                <button onclick="saveCurrentStudentScan()" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs flex items-center justify-center gap-1.5"><i data-lucide="check" class="w-4 h-4"></i> Salvar Nota</button>
-                <button onclick="nextStudentScan()" class="py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold text-xs flex items-center justify-center gap-1.5">Próximo <i data-lucide="arrow-right" class="w-4 h-4"></i></button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section id="module-reports" class="hidden space-y-6 fade-in">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 no-print">
-          <div>
-            <span class="text-xs font-bold uppercase text-purple-600">Módulo 6</span>
-            <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Relatórios & Analytics</h1>
-            <p id="reports-subtitle" class="text-xs sm:text-sm text-slate-500">Resultados consolidados.</p>
-          </div>
-          <div class="grid grid-cols-2 sm:flex gap-2">
-            <button onclick="downloadReportCSV()" class="px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs flex items-center justify-center gap-1.5"><i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i> .CSV</button>
-            <button onclick="downloadReportPDF()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs flex items-center justify-center gap-1.5"><i data-lucide="file-down" class="w-4 h-4"></i> .PDF</button>
-            <button onclick="printFullReport()" class="px-4 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-900 text-white font-semibold text-xs flex items-center justify-center gap-1.5"><i data-lucide="printer" class="w-4 h-4"></i> Imprimir</button>
-            <button onclick="openDeleteModal()" class="px-3.5 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 font-semibold text-xs flex items-center justify-center gap-1.5"><i data-lucide="trash-2" class="w-4 h-4"></i> Excluir</button>
-          </div>
-        </div>
-
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row justify-between gap-3">
-          <span class="text-xs font-bold text-slate-700 flex items-center gap-2"><i data-lucide="palette" class="w-4 h-4 text-navy-700"></i> Escala:</span>
-          <div class="flex flex-wrap gap-2 text-[11px] sm:text-xs font-semibold">
-            <span class="px-2.5 py-1 rounded-full bg-red-600 text-white">0.0–4.9 Crítico</span>
-            <span class="px-2.5 py-1 rounded-full bg-amber-400 text-amber-950">5.0–7.9 Atenção</span>
-            <span class="px-2.5 py-1 rounded-full bg-emerald-600 text-white">8.0–10.0 Excelente</span>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
-            <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row justify-between gap-3">
-              <div>
-                <h2 class="text-base font-bold text-slate-900">Resultados da Turma</h2>
-                <p id="report-class-summary" class="text-xs text-slate-500">Média: --</p>
-              </div>
-              <div class="grid grid-cols-2 sm:flex gap-1.5 bg-slate-100 p-1 rounded-xl no-print">
-                <button onclick="setReportSort('alpha')" id="sort-alpha" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm">Alfabética</button>
-                <button onclick="setReportSort('score')" id="sort-score" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600">Nota ↓</button>
-              </div>
-            </div>
-            <div class="overflow-x-auto mobile-scroll-x">
-              <table class="w-full text-left border-collapse mobile-scroll-x">
-                <thead>
-                  <tr class="bg-slate-50 text-[11px] font-bold uppercase text-slate-500 border-b border-slate-200">
-                    <th class="py-3 px-3 sm:px-4">N.°</th>
-                    <th class="py-3 px-3 sm:px-4">Aluno</th>
-                    <th class="py-3 px-2 sm:px-4 text-center">Situação</th>
-                    <th class="py-3 px-2 sm:px-4 text-center">Acertos</th>
-                    <th class="py-3 px-3 sm:px-4 text-right">Nota</th>
-                  </tr>
-                </thead>
-                <tbody id="report-students-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
-              </table>
-            </div>
-          </div>
-          <div class="lg:col-span-5 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4 flex flex-col">
-            <div class="space-y-3 pb-3 border-b border-slate-100">
-              <h2 class="text-base font-bold text-slate-900 flex items-center gap-2"><i data-lucide="pie-chart" class="w-5 h-5 text-purple-600"></i> Analytics por Questão</h2>
-              <div class="grid grid-cols-3 gap-2 no-print">
-                <button onclick="downloadQuestionAnalyticsCSV()" class="py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-[11px] flex items-center justify-center gap-1"><i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-600"></i> .CSV</button>
-                <button onclick="downloadQuestionAnalyticsPDF()" class="py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-semibold text-[11px] flex items-center justify-center gap-1"><i data-lucide="file-down" class="w-3.5 h-3.5"></i> .PDF</button>
-                <button onclick="printQuestionAnalytics()" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-semibold text-[11px] flex items-center justify-center gap-1"><i data-lucide="printer" class="w-3.5 h-3.5"></i> Imprimir</button>
-              </div>
-            </div>
-            <div id="report-questions-analytics" class="space-y-3 max-h-[500px] overflow-y-auto pr-1"></div>
-          </div>
-        </div>
-      </section>
-    </main>
-
-    <footer class="bg-white border-t border-slate-200 py-4 px-4 text-xs text-slate-500 no-print mt-auto">
-      <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between gap-2 text-center sm:text-left">
-        <span><strong class="text-slate-800">Prof Qr Code</strong> • <span class="font-mono text-emerald-700 font-bold">v2.3.2</span></span>
-        <span>Prof. Eduardo Oliveira — fase de testes</span>
-      </div>
-    </footer>
-  </div>
+    </section>
+  </main>
 
   <script>
-  (function () {
-    'use strict';
+    (function () {
+      const tabs = document.querySelectorAll('.tab-btn');
+      const slides = document.querySelectorAll('.slide-content');
+      const progressBar = document.getElementById('progressBar');
+      const autoToggle = document.getElementById('autoToggle');
+      const autoLabel = document.getElementById('autoLabel');
 
-    const APP_NAME = 'Prof Qr Code';
-    const APP_VERSION = 'v2.3.2';
-    const APP_CREDITS = 'Elaborado por: Professor Eduardo Oliveira, em fase de testes.';
-    const FOOTER_SIGNATURE = `${APP_NAME} (${APP_VERSION}) — ${APP_CREDITS}`;
-    const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E'];
-    const STORAGE_KEY = 'profqrcode:activities:v2';
-    const USER_KEY = 'profqrcode:user:v2';
-    const SESSION_KEY = 'profqrcode:session:v2';
-    const RESET_KEY = 'profqrcode:reset:v2';
+      // Inicia já no item 3 (índice 2) para validação imediata
+      let currentIndex = 2;
+      let isAuto = true;
+      let timerId = null;
 
-    const state = {
-      user: null,
-      currentView: 'dashboard',
-      activeActivityId: null,
-      prepareTab: 'sheets',
-      packingMode: 'auto',
-      reportSort: 'alpha',
-      printContext: 'prepare',
-      omrStudentId: null,
-      omrDraftAnswers: [],
-      omrAnomalies: [],
-      cameraStream: null,
-      cameraTrack: null,
-      cameraCapabilities: null,
-      continuousScanActive: false,
-      lastDetectedQR: '',
-      activities: [],
-      isEmbedded: false
-    };
+      function showSlide(index) {
+        currentIndex = index;
 
-    // ============================================================
-    // PROPOSTA 2: LÓGICA DO PALCO INTERATIVO NA PÁGINA INICIAL
-    // ============================================================
-    const HERO_STAGES = [
-      {
-        eyebrow: 'Etapa 01 • Preparação Inteligente',
-        title: 'Gere folhas A4 com QR único por aluno em segundos.',
-        desc: 'Importe a lista da turma, configure o gabarito oficial com pesos e imprima até 4 cartões por folha A4 com âncoras ópticas.',
-        stats: [
-          { val: 'Até 4x', lbl: 'Economia de papel' },
-          { val: 'QR Único', lbl: 'Identificação auto' },
-          { val: 'A4 / PDF', lbl: 'Pronto p/ imprimir' }
-        ],
-        visualHTML: `
-          <div class="flex items-center justify-between gap-3 pb-3 mb-3 border-b border-white/10">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <div class="w-9 h-9 rounded-lg bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 font-mono text-xs font-bold shrink-0">QR</div>
-              <div class="min-w-0">
-                <p class="text-xs font-bold text-white truncate">9º Ano B • Matemática</p>
-                <p class="text-[11px] text-slate-400 truncate">N.° 01 — Ana Beatriz Souza</p>
-              </div>
-            </div>
-            <span class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 font-mono text-[10px] font-bold shrink-0">4/folha</span>
-          </div>
-          <div class="grid grid-cols-2 gap-2.5 text-xs">
-            <div class="p-2.5 rounded-xl bg-slate-950/60 border border-white/10 space-y-1.5">
-              <div class="flex items-center justify-between"><span class="font-mono text-slate-400 text-[11px]">Q01</span><div class="flex gap-1"><span class="w-4 h-4 rounded-full bg-emerald-500 text-slate-950 font-bold text-[9px] flex items-center justify-center">A</span><span class="w-4 h-4 rounded-full border border-slate-600 text-slate-400 text-[9px] flex items-center justify-center">B</span><span class="w-4 h-4 rounded-full border border-slate-600 text-slate-400 text-[9px] flex items-center justify-center">C</span><span class="w-4 h-4 rounded-full border border-slate-600 text-slate-400 text-[9px] flex items-center justify-center">D</span></div></div>
-              <div class="flex items-center justify-between"><span class="font-mono text-slate-400 text-[11px]">Q02</span><div class="flex gap-1"><span class="w-4 h-4 rounded-full border border-slate-600 text-slate-400 text-[9px] flex items-center justify-center">A</span><span class="w-4 h-4 rounded-full border border-slate-600 text-slate-400 text-[9px] flex items-center justify-center">B</span><span class="w-4 h-4 rounded-full bg-emerald-500 text-slate-950 font-bold text-[9px] flex items-center justify-center">C</span><span class="w-4 h-4 rounded-full border border-slate-600 text-slate-400 text-[9px] flex items-center justify-center">D</span></div></div>
-            </div>
-            <div class="p-2.5 rounded-xl bg-slate-950/60 border border-white/10 flex flex-col justify-between">
-              <div class="flex items-center justify-between text-[11px]"><span class="text-slate-400">Âncoras</span><span class="text-emerald-400 font-mono font-bold">4 cantos OK</span></div>
-              <div class="flex items-center justify-between text-[11px]"><span class="text-slate-400">Pesos</span><span class="text-white font-mono font-bold">Customizável</span></div>
-            </div>
-          </div>
-        `
-      },
-      {
-        eyebrow: 'Etapa 02 • Visão Computacional Real',
-        title: 'Corrija gabaritos físicos pela câmera com OMR real.',
-        desc: 'Aponte o celular ou envie uma foto: o sistema lê o QR Code do aluno, detecta as 4 âncoras com OpenCV e calcula a nota na hora.',
-        stats: [
-          { val: 'OpenCV', lbl: 'Contornos reais' },
-          { val: 'jsQR', lbl: 'Leitura instantânea' },
-          { val: 'Mobile', lbl: 'Câmera ou foto' }
-        ],
-        visualHTML: `
-          <div class="relative rounded-xl bg-slate-950/80 border border-emerald-400/30 p-3 overflow-hidden">
-            <div class="stage-laser-beam pointer-events-none absolute left-3 right-3 top-2 h-0.5 bg-gradient-to-r from-transparent via-emerald-400 to-transparent"></div>
-            <div class="flex items-center justify-between text-[11px] mb-2">
-              <span class="inline-flex items-center gap-1.5 text-emerald-300 font-mono"><span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> QR: PROFQRCODE|01</span>
-              <span class="px-2 py-0.5 rounded bg-emerald-500 text-slate-950 font-bold">Nota: 9.0</span>
-            </div>
-            <div class="grid grid-cols-5 gap-1.5 text-center font-mono text-[11px]">
-              <div class="p-1.5 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300">Q1: A ✓</div>
-              <div class="p-1.5 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300">Q2: C ✓</div>
-              <div class="p-1.5 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300">Q3: B ✓</div>
-              <div class="p-1.5 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-300">Q4: A !</div>
-              <div class="p-1.5 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300">Q5: E ✓</div>
-            </div>
-          </div>
-        `
-      },
-      {
-        eyebrow: 'Etapa 03 • Analytics Pedagógico',
-        title: 'Identifique acertos, erros e distratores por questão.',
-        desc: 'Visualize o ranking da turma por faixa de desempenho e exporte relatórios consolidados em PDF ou CSV com um toque.',
-        stats: [
-          { val: '100%', lbl: 'Por questão' },
-          { val: 'Distrator', lbl: 'Análise de erro' },
-          { val: 'CSV / PDF', lbl: 'Exportação rápida' }
-        ],
-        visualHTML: `
-          <div class="space-y-2.5 text-xs">
-            <div>
-              <div class="flex justify-between text-[11px] mb-1">
-                <span class="font-mono text-slate-300">Q01 • Gabarito (A)</span>
-                <span class="text-emerald-400 font-bold">88% acertos</span>
-              </div>
-              <div class="w-full h-2 rounded-full bg-slate-950/70 overflow-hidden">
-                <div class="stage-bar-fill h-full bg-emerald-400 rounded-full" style="width:88%"></div>
-              </div>
-            </div>
-            <div>
-              <div class="flex justify-between text-[11px] mb-1">
-                <span class="font-mono text-slate-300">Q04 • Distrator (C)</span>
-                <span class="text-amber-300 font-bold">42% acertos • Atenção</span>
-              </div>
-              <div class="w-full h-2 rounded-full bg-slate-950/70 overflow-hidden">
-                <div class="stage-bar-fill h-full bg-amber-400 rounded-full" style="width:42%"></div>
-              </div>
-            </div>
-            <div class="pt-1 flex items-center justify-between text-[11px] text-slate-400">
-              <span>Média da turma: <strong class="text-white">7.4</strong></span>
-              <span class="text-emerald-300 font-semibold">Relatório pronto ↓</span>
-            </div>
-          </div>
-        `
-      }
-    ];
-
-    let heroStageIndex = 0;
-    let heroAutoTimer = null;
-    let heroAutoEnabled = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let heroSwitchTimeout = null;
-
-    function renderHeroStage(idx, instant) {
-      const data = HERO_STAGES[idx];
-      if (!data) return;
-      heroStageIndex = idx;
-
-      document.querySelectorAll('.stage-chip').forEach((btn, i) => {
-        const active = i === idx;
-        btn.classList.toggle('active', active);
-        btn.setAttribute('aria-selected', active ? 'true' : 'false');
-        if (active && btn.scrollIntoView) {
-          try { btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }); } catch (e) {}
-        }
-      });
-
-      const prog = document.getElementById('hero-stage-progress');
-      if (prog) prog.style.width = `${((idx + 1) / HERO_STAGES.length) * 100}%`;
-
-      const panel = document.getElementById('hero-stage-panel');
-      const applyContent = () => {
-        const ey = document.getElementById('stage-eyebrow');
-        const ti = document.getElementById('stage-title');
-        const de = document.getElementById('stage-desc');
-        const vb = document.getElementById('stage-visual-box');
-        if (ey) ey.textContent = data.eyebrow;
-        if (ti) ti.textContent = data.title;
-        if (de) de.textContent = data.desc;
-        if (vb) vb.innerHTML = data.visualHTML;
-
-        data.stats.forEach((st, i) => {
-          const vEl = document.getElementById(`stage-stat-${i + 1}-val`);
-          const lEl = document.getElementById(`stage-stat-${i + 1}-lbl`);
-          if (vEl) vEl.textContent = st.val;
-          if (lEl) lEl.textContent = st.lbl;
+        tabs.forEach((tab, i) => {
+          const active = i === index;
+          tab.classList.toggle('active', active);
+          tab.setAttribute('aria-selected', active ? 'true' : 'false');
         });
 
-        if (panel) panel.classList.remove('is-switching');
-        refreshIcons();
-      };
-
-      if (instant || !panel) {
-        applyContent();
-      } else {
-        clearTimeout(heroSwitchTimeout);
-        panel.classList.add('is-switching');
-        heroSwitchTimeout = setTimeout(applyContent, 160);
-      }
-    }
-
-    function selectHeroStage(idx, fromUser = true) {
-      renderHeroStage(idx, false);
-      if (fromUser && heroAutoEnabled) {
-        restartHeroAutoPlay();
-      }
-    }
-
-    function restartHeroAutoPlay() {
-      clearInterval(heroAutoTimer);
-      if (!heroAutoEnabled) return;
-      heroAutoTimer = setInterval(() => {
-        const loginView = document.getElementById('view-login');
-        if (!loginView || loginView.classList.contains('hidden')) return;
-        const next = (heroStageIndex + 1) % HERO_STAGES.length;
-        renderHeroStage(next, false);
-      }, 5500);
-    }
-
-    function toggleHeroAutoPlay() {
-      heroAutoEnabled = !heroAutoEnabled;
-      const dot = document.getElementById('hero-autoplay-dot');
-      const lbl = document.getElementById('hero-autoplay-label');
-      if (dot) dot.className = heroAutoEnabled ? 'w-2 h-2 rounded-full bg-emerald-400' : 'w-2 h-2 rounded-full bg-slate-500';
-      if (lbl) lbl.textContent = heroAutoEnabled ? 'Auto' : 'Pausado';
-      if (heroAutoEnabled) restartHeroAutoPlay();
-      else clearInterval(heroAutoTimer);
-    }
-
-    function initHeroStageGestures() {
-      renderHeroStage(0, true);
-      const dot = document.getElementById('hero-autoplay-dot');
-      const lbl = document.getElementById('hero-autoplay-label');
-      if (!heroAutoEnabled) {
-        if (dot) dot.className = 'w-2 h-2 rounded-full bg-slate-500';
-        if (lbl) lbl.textContent = 'Pausado';
-      } else {
-        restartHeroAutoPlay();
-      }
-
-      const stage = document.getElementById('hero-interactive-stage');
-      if (!stage) return;
-      let touchStartX = 0;
-      let touchStartY = 0;
-
-      stage.addEventListener('touchstart', (e) => {
-        if (!e.touches || !e.touches.length) return;
-        touchStartX = e.touches[0].clientX;
-        touchStartY = e.touches[0].clientY;
-      }, { passive: true });
-
-      stage.addEventListener('touchend', (e) => {
-        if (!e.changedTouches || !e.changedTouches.length) return;
-        const dx = e.changedTouches[0].clientX - touchStartX;
-        const dy = e.changedTouches[0].clientY - touchStartY;
-        if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.3) {
-          const next = dx < 0
-            ? (heroStageIndex + 1) % HERO_STAGES.length
-            : (heroStageIndex - 1 + HERO_STAGES.length) % HERO_STAGES.length;
-          selectHeroStage(next, true);
-        }
-      }, { passive: true });
-    }
-
-    const AuthProvider = {
-      _hash: async function (password, saltHex) {
-        const enc = new TextEncoder();
-        const salt = saltHex ? hexToBytes(saltHex) : crypto.getRandomValues(new Uint8Array(16));
-        const key = await crypto.subtle.importKey('raw', enc.encode(password), { name: 'PBKDF2' }, false, ['deriveBits']);
-        const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' }, key, 256);
-        return { hash: bytesToHex(new Uint8Array(bits)), salt: bytesToHex(salt) };
-      },
-      register: async function (profile, password) {
-        const users = this._loadUsers();
-        if (users.find(u => u.email.toLowerCase() === profile.email.toLowerCase())) throw new Error('E-mail já cadastrado.');
-        validatePassword(password);
-        const { hash, salt } = await this._hash(password);
-        const user = { ...profile, passwordHash: hash, passwordSalt: salt, createdAt: new Date().toISOString() };
-        users.push(user);
-        localStorage.setItem(USER_KEY, JSON.stringify(users));
-        return user;
-      },
-      login: async function (email, password) {
-        const users = this._loadUsers();
-        const u = users.find(x => x.email.toLowerCase() === email.toLowerCase());
-        if (!u) throw new Error('E-mail ou senha inválidos.');
-        const { hash } = await this._hash(password, u.passwordSalt);
-        if (hash !== u.passwordHash) throw new Error('E-mail ou senha inválidos.');
-        return u;
-      },
-      changePassword: async function (email, currentPwd, newPwd) {
-        const users = this._loadUsers();
-        const idx = users.findIndex(u => u.email.toLowerCase() === email.toLowerCase());
-        if (idx < 0) throw new Error('Usuário não encontrado.');
-        const u = users[idx];
-        const { hash: curHash } = await this._hash(currentPwd, u.passwordSalt);
-        if (curHash !== u.passwordHash) throw new Error('Senha atual incorreta.');
-        validatePassword(newPwd);
-        const { hash, salt } = await this._hash(newPwd);
-        users[idx] = { ...u, passwordHash: hash, passwordSalt: salt };
-        localStorage.setItem(USER_KEY, JSON.stringify(users));
-      },
-      updateProfile: function (email, profileData) {
-        const users = this._loadUsers();
-        const idx = users.findIndex(u => u.email.toLowerCase() === email.toLowerCase());
-        if (idx < 0) throw new Error('Usuário não encontrado.');
-        users[idx] = { ...users[idx], ...profileData, email: users[idx].email };
-        localStorage.setItem(USER_KEY, JSON.stringify(users));
-        return users[idx];
-      },
-      createResetToken: function (email) {
-        const users = this._loadUsers();
-        const u = users.find(x => x.email.toLowerCase() === email.toLowerCase());
-        if (!u) throw new Error('E-mail não cadastrado.');
-        const token = bytesToHex(crypto.getRandomValues(new Uint8Array(4)));
-        const resets = this._loadResets();
-        resets[email.toLowerCase()] = { token, expiresAt: Date.now() + 15 * 60 * 1000 };
-        localStorage.setItem(RESET_KEY, JSON.stringify(resets));
-        return token;
-      },
-      resetPassword: async function (email, token, newPwd) {
-        const resets = this._loadResets();
-        const rec = resets[email.toLowerCase()];
-        if (!rec || rec.token !== token || rec.expiresAt < Date.now()) throw new Error('Token inválido ou expirado.');
-        const users = this._loadUsers();
-        const idx = users.findIndex(u => u.email.toLowerCase() === email.toLowerCase());
-        if (idx < 0) throw new Error('Usuário não encontrado.');
-        validatePassword(newPwd);
-        const { hash, salt } = await this._hash(newPwd);
-        users[idx] = { ...users[idx], passwordHash: hash, passwordSalt: salt };
-        localStorage.setItem(USER_KEY, JSON.stringify(users));
-        delete resets[email.toLowerCase()];
-        localStorage.setItem(RESET_KEY, JSON.stringify(resets));
-      },
-      createSession: function (user) { localStorage.setItem(SESSION_KEY, JSON.stringify({ email: user.email, expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000 })); },
-      getSession: function () { try { const raw = localStorage.getItem(SESSION_KEY); if (!raw) return null; const s = JSON.parse(raw); if (s.expiresAt < Date.now()) { localStorage.removeItem(SESSION_KEY); return null; } return s; } catch (e) { return null; } },
-      clearSession: function () { localStorage.removeItem(SESSION_KEY); },
-      _loadUsers: function () { try { return JSON.parse(localStorage.getItem(USER_KEY) || '[]'); } catch (e) { return []; } },
-      _loadResets: function () { try { return JSON.parse(localStorage.getItem(RESET_KEY) || '{}'); } catch (e) { return {}; } }
-    };
-
-    function bytesToHex(bytes) { return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join(''); }
-    function hexToBytes(hex) { const arr = new Uint8Array(hex.length / 2); for (let i = 0; i < arr.length; i++) arr[i] = parseInt(hex.substr(i * 2, 2), 16); return arr; }
-    function validatePassword(pwd) { if (pwd.length < 8) throw new Error('Senha deve ter ao menos 8 caracteres.'); if (!/[A-Z]/.test(pwd)) throw new Error('Senha deve ter ao menos 1 letra maiúscula.'); if (!/[0-9]/.test(pwd)) throw new Error('Senha deve ter ao menos 1 número.'); }
-
-    function persistState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.activities)); } catch (e) {} }
-    function loadState() { try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) { const p = JSON.parse(raw); if (Array.isArray(p) && p.length) return p; } } catch (e) {} return null; }
-
-    function escapeHTML(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
-    function sanitizeFileName(n) { return String(n || 'arquivo').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9_-]+/g,'_').replace(/^_+|_+$/g,'').toLowerCase().slice(0,60) || 'arquivo'; }
-    function formatDateBR(iso) { if (!iso) return '--/--/----'; const p = String(iso).split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso; }
-    function refreshIcons() { if (window.lucide && typeof window.lucide.createIcons === 'function') { try { window.lucide.createIcons(); } catch(e) {} } }
-    function showToast(msg, type) {
-      const c = document.getElementById('toast-container'); if (!c) return;
-      const map = { success:'bg-emerald-700 text-white', error:'bg-red-700 text-white', warning:'bg-amber-600 text-white', info:'bg-navy-900 text-white' };
-      const el = document.createElement('div');
-      el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border border-white/10 text-xs sm:text-sm font-medium fade-in ${map[type] || map.info}`;
-      el.textContent = msg; c.appendChild(el);
-      setTimeout(() => { el.style.opacity='0'; el.style.transition='opacity .25s'; setTimeout(()=>el.remove(), 260); }, 3200);
-    }
-    function playBeep(freq) {
-      try { const Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return; const ctx = new Ctx(); const osc = ctx.createOscillator(); const g = ctx.createGain(); osc.type = 'sine'; osc.frequency.value = freq || 880; g.gain.value = 0.07; g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.16); osc.connect(g); g.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + 0.17); } catch(e) {}
-    }
-    function triggerFileDownload(filename, content, mime) {
-      try { const blob = new Blob([content], { type: mime || 'text/plain;charset=utf-8;' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = filename; a.style.display = 'none'; document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(() => URL.revokeObjectURL(url), 5000); } catch (e) { showToast('Falha ao gerar arquivo.', 'error'); }
-    }
-    function maskPhone(input) { let v = input.value.replace(/\D/g, '').slice(0, 11); if (v.length > 6) v = `(${v.slice(0,2)}) ${v.slice(2, v.length-4)}-${v.slice(-4)}`; else if (v.length > 2) v = `(${v.slice(0,2)}) ${v.slice(2)}`; else if (v.length > 0) v = `(${v}`; input.value = v; }
-
-    function getActiveActivity() {
-      if (!state.activities.length) return null;
-      let act = state.activities.find(a => a.id === state.activeActivityId);
-      if (!act) { act = state.activities[0]; state.activeActivityId = act.id; }
-      if (!act.questionWeights || act.questionWeights.length !== act.questionsCount) act.questionWeights = Array(act.questionsCount).fill(1);
-      return act;
-    }
-    function calculateWeightedScore(act, answers) {
-      const w = (act.questionWeights && act.questionWeights.length === act.questionsCount) ? act.questionWeights : Array(act.questionsCount).fill(1);
-      let tw = 0, ew = 0, hits = 0;
-      for (let i = 0; i < act.questionsCount; i++) { const wi = Number(w[i]) || 1; tw += wi; if (answers[i] && answers[i] === act.officialKey[i]) { hits++; ew += wi; } }
-      return { score: tw > 0 ? Number(((ew/tw) * (act.maxScore || 10)).toFixed(1)) : 0, hits };
-    }
-    function getGradeColorStyle(score) {
-      const n = Number(score) || 0;
-      if (n < 5) return { bg:'#dc2626', fg:'#ffffff', bgRgb:[220,38,38], fgRgb:[255,255,255] };
-      if (n < 8) return { bg:'#fbbf24', fg:'#0f172a', bgRgb:[251,191,36], fgRgb:[15,23,42] };
-      return { bg:'#059669', fg:'#ffffff', bgRgb:[5,150,105], fgRgb:[255,255,255] };
-    }
-
-    function createQRDataURL(text, size) {
-      try { if (typeof window.QRCode === 'undefined') return null; const div = document.createElement('div'); new window.QRCode(div, { text, width:size, height:size, colorDark:'#0f172a', colorLight:'#ffffff', correctLevel: window.QRCode.CorrectLevel.H }); const cv = div.querySelector('canvas'); return cv ? cv.toDataURL('image/png') : null; } catch (e) { return null; }
-    }
-    function generateQRHTML(text, size) {
-      const url = createQRDataURL(text, Math.max(96, size * 2));
-      if (url) return `<img src="${url}" alt="QR" width="${size}" height="${size}" style="display:block;width:${size}px;height:${size}px;border:1px solid #0f172a;padding:2px;background:#fff;border-radius:3px;" />`;
-      return `<div style="width:${size}px;height:${size}px;background:#eee;display:flex;align-items:center;justify-content:center;font-size:10px;">QR</div>`;
-    }
-
-    let printCleanup = null;
-    function runDirectPrint(html) {
-      const stage = document.getElementById('print-stage'); if (!stage) return;
-      stage.innerHTML = html;
-      if (printCleanup) window.removeEventListener('afterprint', printCleanup);
-      printCleanup = function () { stage.innerHTML = ''; window.removeEventListener('afterprint', printCleanup); printCleanup = null; };
-      window.addEventListener('afterprint', printCleanup);
-      setTimeout(() => window.print(), 120);
-    }
-
-    function showRegister() { document.getElementById('view-login').classList.add('hidden'); document.getElementById('view-register').classList.remove('hidden'); refreshIcons(); }
-    function showLogin() { document.getElementById('view-register').classList.add('hidden'); document.getElementById('view-login').classList.remove('hidden'); refreshIcons(); }
-    async function handleLogin(e) {
-      if (e) e.preventDefault();
-      const email = (document.getElementById('login-email').value || '').trim(); const pass = (document.getElementById('login-password').value || '').trim();
-      const alert = document.getElementById('login-error-alert'); const msg = document.getElementById('login-error-msg');
-      try { alert.classList.add('hidden'); const user = await AuthProvider.login(email, pass); AuthProvider.createSession(user); enterPortal(user); } catch (err) { msg.textContent = err.message; alert.classList.remove('hidden'); }
-    }
-    async function handleRegister(e) {
-      if (e) e.preventDefault();
-      const errEl = document.getElementById('register-error-alert');
-      try {
-        const name = document.getElementById('reg-name').value.trim(); const email = document.getElementById('reg-email').value.trim(); const phone = document.getElementById('reg-phone').value.trim(); const school = document.getElementById('reg-school').value.trim(); const subjects = document.getElementById('reg-subjects').value.trim();
-        const contactPref = document.querySelector('input[name="reg-contact-pref"]:checked').value; const pwd = document.getElementById('reg-password').value; const pwd2 = document.getElementById('reg-password-confirm').value;
-        if (!document.getElementById('reg-terms').checked) throw new Error('Você precisa aceitar os termos.');
-        if (pwd !== pwd2) throw new Error('Senhas não conferem.');
-        const user = await AuthProvider.register({ name, email, phone, school, subjects, contactPreference: contactPref, role: 'professor' }, pwd);
-        AuthProvider.createSession(user); showToast(`Conta criada! Bem-vindo(a), ${name}.`, 'success'); enterPortal(user);
-      } catch (err) { errEl.textContent = err.message; errEl.classList.remove('hidden'); }
-    }
-    function quickDemoLogin() {
-      const demo = { name: 'Prof. Eduardo Oliveira (Demo)', email: 'demo@profqrcode.local', school: 'Escola Demo', role: 'professor', isDemo: true };
-      try { state.user = demo; enterPortal(demo); } catch (e) { console.error(e); alert('Erro no login demo: ' + e.message); }
-    }
-    function enterPortal(user) {
-      try {
-        state.user = user; document.getElementById('header-user-name').textContent = user.name;
-        let initials = '??'; if (user && user.name) { const parts = user.name.trim().split(' ').filter(p => p.length > 0); initials = parts.map(p => p[0]).slice(0,2).join('').toUpperCase(); }
-        document.getElementById('header-user-avatar').textContent = initials;
-        document.getElementById('view-login').classList.add('hidden'); document.getElementById('view-register').classList.add('hidden');
-        const shell = document.getElementById('app-shell'); shell.classList.remove('hidden'); shell.classList.add('flex');
-        setTimeout(() => { navigateTo('dashboard'); showToast(`Bem-vindo(a), ${user.name}!`, 'success'); }, 50);
-      } catch (e) { console.error('Erro no enterPortal:', e); alert('Ocorreu um erro ao entrar. Recarregue a página.'); }
-    }
-    function logout() { stopOMRCamera(); AuthProvider.clearSession(); state.user = null; document.getElementById('app-shell').classList.add('hidden'); document.getElementById('app-shell').classList.remove('flex'); document.getElementById('view-login').classList.remove('hidden'); document.getElementById('user-menu').classList.add('hidden'); refreshIcons(); }
-
-    function openProfileModal() { if (!state.user || state.user.isDemo) { showToast('Faça cadastro real para editar perfil.', 'info'); return; } document.getElementById('profile-name').value = state.user.name || ''; document.getElementById('profile-email').value = state.user.email || ''; document.getElementById('profile-phone').value = state.user.phone || ''; document.getElementById('profile-school').value = state.user.school || ''; document.getElementById('profile-subjects').value = state.user.subjects || ''; const pref = state.user.contactPreference || 'email'; document.querySelectorAll('input[name="profile-contact-pref"]').forEach(r => r.checked = r.value === pref); document.getElementById('profile-modal').classList.remove('hidden'); document.getElementById('profile-modal').classList.add('flex'); document.getElementById('user-menu').classList.add('hidden'); refreshIcons(); }
-    function closeProfileModal() { const m = document.getElementById('profile-modal'); m.classList.add('hidden'); m.classList.remove('flex'); }
-    function saveProfile(e) {
-      if (e) e.preventDefault();
-      try {
-        const data = { name: document.getElementById('profile-name').value.trim(), phone: document.getElementById('profile-phone').value.trim(), school: document.getElementById('profile-school').value.trim(), subjects: document.getElementById('profile-subjects').value.trim(), contactPreference: document.querySelector('input[name="profile-contact-pref"]:checked').value };
-        const updated = AuthProvider.updateProfile(state.user.email, data); state.user = updated; document.getElementById('header-user-name').textContent = updated.name; document.getElementById('header-user-avatar').textContent = updated.name.split(' ').map(p => p[0]).slice(0,2).join('').toUpperCase(); closeProfileModal(); showToast('Perfil atualizado!', 'success');
-      } catch (err) { showToast(err.message, 'error'); }
-    }
-    function openPasswordModal() { if (!state.user || state.user.isDemo) { showToast('Faça cadastro real para alterar senha.', 'info'); return; } document.getElementById('password-modal').classList.remove('hidden'); document.getElementById('password-modal').classList.add('flex'); document.getElementById('user-menu').classList.add('hidden'); refreshIcons(); }
-    function closePasswordModal() { const m = document.getElementById('password-modal'); m.classList.add('hidden'); m.classList.remove('flex'); }
-    async function changePassword(e) {
-      if (e) e.preventDefault();
-      try {
-        const cur = document.getElementById('pwd-current').value; const nw = document.getElementById('pwd-new').value; const cf = document.getElementById('pwd-confirm').value;
-        if (nw !== cf) throw new Error('Senhas não conferem.');
-        await AuthProvider.changePassword(state.user.email, cur, nw); closePasswordModal(); document.getElementById('pwd-current').value = ''; document.getElementById('pwd-new').value = ''; document.getElementById('pwd-confirm').value = ''; showToast('Senha alterada!', 'success');
-      } catch (err) { showToast(err.message, 'error'); }
-    }
-    function openForgotModal() { document.getElementById('forgot-step-1').classList.remove('hidden'); document.getElementById('forgot-step-2').classList.add('hidden'); document.getElementById('forgot-modal').classList.remove('hidden'); document.getElementById('forgot-modal').classList.add('flex'); refreshIcons(); }
-    function closeForgotModal() { const m = document.getElementById('forgot-modal'); m.classList.add('hidden'); m.classList.remove('flex'); }
-    function requestPasswordReset(e) {
-      if (e) e.preventDefault();
-      try { const email = document.getElementById('forgot-email').value.trim(); const token = AuthProvider.createResetToken(email); document.getElementById('forgot-token-display').textContent = token; document.getElementById('reset-token-input').value = ''; document.getElementById('reset-new-password').value = ''; document.getElementById('forgot-step-1').classList.add('hidden'); document.getElementById('forgot-step-2').classList.remove('hidden'); } catch (err) { showToast(err.message, 'error'); }
-    }
-    async function confirmPasswordReset(e) {
-      if (e) e.preventDefault();
-      try { const email = document.getElementById('forgot-email').value.trim(); const token = document.getElementById('reset-token-input').value.trim(); const nw = document.getElementById('reset-new-password').value; await AuthProvider.resetPassword(email, token, nw); closeForgotModal(); showToast('Senha redefinida! Faça login.', 'success'); } catch (err) { showToast(err.message, 'error'); }
-    }
-    function toggleUserMenu() { document.getElementById('user-menu').classList.toggle('hidden'); }
-    function toggleMobileNav() { document.getElementById('nav-modules').classList.toggle('open'); }
-    function openInNewTab() { try { window.open(location.href, '_blank', 'noopener'); } catch(e) { showToast('Bloqueado pelo navegador.', 'warning'); } }
-    function checkEnvironment() {
-      state.isEmbedded = window.self !== window.top; if (state.isEmbedded) document.body.classList.add('is-embedded');
-      const warn = document.getElementById('env-warning'); const embedWarn = document.getElementById('omr-embed-warning');
-      const isHttps = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
-      if (!isHttps) { warn.classList.remove('hidden'); warn.innerHTML = '⚠️ <strong>HTTP detectado.</strong> A câmera só funciona em HTTPS ou localhost.'; } else if (state.isEmbedded && embedWarn) embedWarn.classList.remove('hidden');
-    }
-
-    function navigateTo(view) {
-      if (state.currentView === 'omr' && view !== 'omr') stopOMRCamera();
-      state.currentView = view;
-      ['dashboard','create','prepare','omr','reports'].forEach(sec => { const el = document.getElementById(`module-${sec}`); const pill = document.getElementById(`nav-${sec}`); if (el) el.classList.toggle('hidden', sec !== view); if (pill) pill.classList.toggle('active', sec === view); });
-      document.getElementById('user-menu').classList.add('hidden'); document.getElementById('nav-modules').classList.remove('open');
-      if (view === 'dashboard') renderDashboard(); if (view === 'create') initCreateModule(); if (view === 'prepare') renderPrepareModule(); if (view === 'omr') renderOMRModule(); if (view === 'reports') renderReportsModule();
-      refreshIcons(); window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    function populateFilters() {
-      const schoolSel = document.getElementById('filter-school'); const classSel = document.getElementById('filter-class'); const subjectSel = document.getElementById('filter-subject'); if (!schoolSel) return;
-      const curS = schoolSel.value, curC = classSel.value, curD = subjectSel.value;
-      const schools = [...new Set(state.activities.map(a => a.school))]; const classes = [...new Set(state.activities.map(a => a.className))]; const subjects = [...new Set(state.activities.map(a => a.subject))];
-      schoolSel.innerHTML = '<option value="">Escolas</option>' + schools.map(s => `<option>${escapeHTML(s)}</option>`).join(''); classSel.innerHTML = '<option value="">Turmas</option>' + classes.map(c => `<option>${escapeHTML(c)}</option>`).join(''); subjectSel.innerHTML = '<option value="">Disciplinas</option>' + subjects.map(d => `<option>${escapeHTML(d)}</option>`).join('');
-      schoolSel.value = schools.includes(curS) ? curS : ''; classSel.value = classes.includes(curC) ? curC : ''; subjectSel.value = subjects.includes(curD) ? curD : '';
-    }
-    function resetDashboardFilters() { document.getElementById('filter-search').value = ''; document.getElementById('filter-school').value = ''; document.getElementById('filter-class').value = ''; document.getElementById('filter-subject').value = ''; renderDashboard(); }
-    function renderDashboard() {
-      populateFilters(); let evaluated = 0, sum = 0;
-      state.activities.forEach(a => a.students.forEach(s => { if (s.corrected && typeof s.score === 'number') { evaluated++; sum += s.score; } }));
-      document.getElementById('kpi-total-exams').textContent = state.activities.length; document.getElementById('kpi-total-students').textContent = evaluated; document.getElementById('kpi-avg-score').textContent = evaluated ? (sum/evaluated).toFixed(1) : '0.0';
-      const search = (document.getElementById('filter-search').value || '').toLowerCase(); const fS = document.getElementById('filter-school').value; const fC = document.getElementById('filter-class').value; const fD = document.getElementById('filter-subject').value;
-      const filtered = state.activities.filter(a => (!search || a.title.toLowerCase().includes(search) || a.subject.toLowerCase().includes(search)) && (!fS || a.school === fS) && (!fC || a.className === fC) && (!fD || a.subject === fD));
-      const list = document.getElementById('activities-list');
-      if (!filtered.length) { list.innerHTML = `<div class="col-span-full bg-white p-10 rounded-2xl border border-slate-200 text-center space-y-3"><p class="text-base font-bold text-slate-800">Nenhuma atividade</p><button onclick="startNewActivity()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold">+ Criar</button></div>`; refreshIcons(); return; }
-      list.innerHTML = filtered.map(act => {
-        const total = act.students.length; const corr = act.students.filter(s => s.corrected).length; const pct = total ? Math.round((corr/total)*100) : 0;
-        return `<div class="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition p-5 flex flex-col justify-between gap-4"><div class="space-y-2.5"><div class="flex justify-between gap-2"><span class="px-2.5 py-1 rounded-lg bg-navy-50 text-navy-700 text-[11px] font-bold">${escapeHTML(act.subject)} • ${escapeHTML(act.className)}</span><span class="text-xs font-mono text-slate-400">${formatDateBR(act.date)}</span></div><h3 class="text-base sm:text-lg font-bold text-slate-900 leading-snug">${escapeHTML(act.title)}</h3><p class="text-xs text-slate-500">${escapeHTML(act.school)} • ${act.questionsCount}q • ${act.optionsCount} alt.</p><div class="pt-2"><div class="flex justify-between text-xs mb-1"><span class="text-slate-500">Correção</span><span class="font-bold text-slate-800">${corr}/${total} (${pct}%)</span></div><div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-emerald-500" style="width:${pct}%"></div></div></div></div><div class="pt-3 border-t border-slate-100 grid grid-cols-5 gap-1.5"><button onclick="openActivityEdit('${act.id}')" class="py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700" title="Gabarito"><i data-lucide="edit-3" class="w-3.5 h-3.5 mx-auto"></i></button><button onclick="openActivityPrepare('${act.id}')" class="py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800" title="Imprimir"><i data-lucide="printer" class="w-3.5 h-3.5 mx-auto"></i></button><button onclick="openActivityOMR('${act.id}')" class="py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800" title="OMR"><i data-lucide="camera" class="w-3.5 h-3.5 mx-auto"></i></button><button onclick="openActivityStats('${act.id}')" class="py-2 rounded-xl bg-navy-50 hover:bg-navy-100 text-navy-800" title="Relatórios"><i data-lucide="bar-chart-3" class="w-3.5 h-3.5 mx-auto"></i></button><button onclick="openDeleteModal('${act.id}')" class="py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700" title="Excluir"><i data-lucide="trash-2" class="w-3.5 h-3.5 mx-auto"></i></button></div></div>`;
-      }).join(''); refreshIcons();
-    }
-    function openActivityEdit(id) { state.activeActivityId = id; navigateTo('create'); }
-    function openActivityPrepare(id) { state.activeActivityId = id; navigateTo('prepare'); }
-    function openActivityOMR(id) { state.activeActivityId = id; navigateTo('omr'); }
-    function openActivityStats(id) { state.activeActivityId = id; navigateTo('reports'); }
-
-    let draftKey = []; let draftWeights = [];
-    function startNewActivity() {
-      const id = 'act-' + Date.now();
-      state.activities.unshift({ id, school:'E.E. Prof. Antônio Carlos', subject:'Nova Disciplina', className:'1ª Série A', title:'Nova Avaliação', date:new Date().toISOString().slice(0,10), questionsCount:10, optionsCount:5, columnsCount:2, maxScore:10, officialKey:Array(10).fill('A'), questionWeights:Array(10).fill(1), students:[{ id:'s1-'+id, number:'01', status:'Ativo', name:'Aluno Exemplo 01', corrected:false, score:null, answers:[] },{ id:'s2-'+id, number:'02', status:'Ativo', name:'Aluno Exemplo 02', corrected:false, score:null, answers:[] }] });
-      state.activeActivityId = id; persistState(); navigateTo('create');
-    }
-    function initCreateModule() {
-      const act = getActiveActivity(); if (!act) return;
-      document.getElementById('form-school').value = act.school; document.getElementById('form-subject').value = act.subject; document.getElementById('form-class').value = act.className; document.getElementById('form-date').value = act.date; document.getElementById('form-title').value = act.title; document.getElementById('form-questions').value = act.questionsCount; document.getElementById('form-options').value = String(act.optionsCount); document.getElementById('form-columns').value = String(act.columnsCount); document.getElementById('form-max-score').value = act.maxScore || 10;
-      draftKey = [...act.officialKey]; draftWeights = [...(act.questionWeights || Array(act.questionsCount).fill(1))]; updateFormConfig();
-    }
-    function updateFormConfig() {
-      let q = parseInt(document.getElementById('form-questions').value, 10) || 10; q = Math.min(50, Math.max(5, q)); document.getElementById('form-questions').value = q;
-      const opt = parseInt(document.getElementById('form-options').value, 10) || 5; const valid = OPTION_LETTERS.slice(0, opt);
-      while (draftKey.length < q) draftKey.push('A'); if (draftKey.length > q) draftKey = draftKey.slice(0, q); draftKey = draftKey.map(a => valid.includes(a) ? a : 'A');
-      while (draftWeights.length < q) draftWeights.push(1); if (draftWeights.length > q) draftWeights = draftWeights.slice(0, q);
-      renderOfficialKeyGrid(); updateLivePreview();
-    }
-    function renderOfficialKeyGrid() {
-      const q = parseInt(document.getElementById('form-questions').value, 10) || 10; const opt = parseInt(document.getElementById('form-options').value, 10) || 5; const valid = OPTION_LETTERS.slice(0, opt); let html = '';
-      for (let i = 0; i < q; i++) {
-        const sel = draftKey[i]; const w = draftWeights[i] || 1;
-        const btns = valid.map(l => `<button onclick="selectOfficialKey(${i},'${l}')" class="w-7 h-7 rounded-full text-xs font-bold border ${sel===l?'bg-emerald-600 text-white border-emerald-600':'bg-white text-slate-700 border-slate-300 hover:border-emerald-500'}">${l}</button>`).join('');
-        html += `<div class="flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50/70"><span class="font-mono text-xs font-bold text-slate-700">Q${String(i+1).padStart(2,'0')}</span><div class="flex gap-1">${btns}</div><div class="flex items-center gap-1"><span class="text-[10px] text-slate-400">Peso</span><input type="number" min="0.5" max="10" step="0.5" value="${w}" onchange="updateWeight(${i},this.value)" class="w-11 px-1 py-0.5 text-center rounded border border-slate-300 bg-white font-mono text-[11px] font-bold" /></div></div>`;
-      }
-      document.getElementById('official-key-grid').innerHTML = html;
-    }
-    function selectOfficialKey(i, l) { draftKey[i] = l; renderOfficialKeyGrid(); updateLivePreview(); }
-    function updateWeight(i, v) { const n = parseFloat(v); draftWeights[i] = (!isNaN(n) && n > 0) ? n : 1; }
-    function clearOfficialKey() { draftKey = draftKey.map(() => ''); renderOfficialKeyGrid(); updateLivePreview(); showToast('Gabarito limpo.', 'info'); }
-    function autoFillOfficialKey() { const opt = parseInt(document.getElementById('form-options').value, 10) || 5; const valid = OPTION_LETTERS.slice(0, opt); draftKey = draftKey.map(() => valid[Math.floor(Math.random()*valid.length)]); renderOfficialKeyGrid(); updateLivePreview(); showToast('Gabarito preenchido.', 'success'); }
-    function updateLivePreview() {
-      const school = document.getElementById('form-school').value || 'Escola'; const subject = document.getElementById('form-subject').value || 'Disciplina'; const className = document.getElementById('form-class').value || 'Turma'; const title = document.getElementById('form-title').value || 'Avaliação'; const date = formatDateBR(document.getElementById('form-date').value);
-      const q = parseInt(document.getElementById('form-questions').value, 10) || 10; const opt = parseInt(document.getElementById('form-options').value, 10) || 5; const cols = parseInt(document.getElementById('form-columns').value, 10) || 2; const valid = OPTION_LETTERS.slice(0, opt); const perCol = Math.ceil(q / cols);
-      let colsHTML = '';
-      for (let c = 0; c < cols; c++) {
-        let rows = '';
-        for (let r = 0; r < perCol; r++) { const qi = c*perCol + r; if (qi >= q) break; const bubbles = valid.map(l => { const on = draftKey[qi] === l; return `<span style="display:inline-block;width:12px;height:12px;line-height:12px;border-radius:9999px;border:1px solid #0f172a;text-align:center;font-size:7.5px;font-weight:700;background:${on?'#10b981':'#fff'};color:${on?'#fff':'#0f172a'}">${l}</span>`; }).join(' '); rows += `<div style="display:flex;align-items:center;justify-content:space-between;padding:1.5px 0;font-size:8.5px"><strong style="font-family:monospace">${String(qi+1).padStart(2,'0')}</strong><div>${bubbles}</div></div>`; }
-        colsHTML += `<div style="flex:1;min-width:0;border:1px solid #e2e8f0;border-radius:6px;padding:3px">${rows}</div>`;
-      }
-      document.getElementById('live-sheet-preview').innerHTML = `<div style="border-bottom:1.5px solid #0f172a;padding-bottom:6px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:6px"><div style="min-width:0"><div style="font-size:8px;font-weight:800;color:#059669;text-transform:uppercase">${escapeHTML(APP_NAME)} (${APP_VERSION})</div><div style="font-size:11px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHTML(title)}</div><div style="font-size:8.5px;color:#475569">${escapeHTML(school)} • ${escapeHTML(subject)} • ${escapeHTML(className)} • ${date}</div></div>${generateQRHTML(`PREVIEW|${title}`, 36)}</div><div style="display:flex;gap:4px">${colsHTML}</div><div style="margin-top:6px;font-size:8px;color:#64748b;text-align:center">Prévia (${q}q, ${opt} alt., ${cols} col.)</div>`;
-    }
-    function persistActivityFromForm() {
-      const act = getActiveActivity();
-      act.school = document.getElementById('form-school').value.trim() || 'Escola'; act.subject = document.getElementById('form-subject').value.trim() || 'Disciplina'; act.className = document.getElementById('form-class').value.trim() || 'Turma'; act.date = document.getElementById('form-date').value || new Date().toISOString().slice(0,10); act.title = document.getElementById('form-title').value.trim() || 'Avaliação';
-      act.questionsCount = parseInt(document.getElementById('form-questions').value, 10) || 10; act.optionsCount = parseInt(document.getElementById('form-options').value, 10) || 5; act.columnsCount = parseInt(document.getElementById('form-columns').value, 10) || 2; act.maxScore = parseFloat(document.getElementById('form-max-score').value) || 10;
-      act.officialKey = [...draftKey]; act.questionWeights = [...draftWeights]; return act;
-    }
-    function saveActivityOnly() { persistActivityFromForm(); persistState(); showToast('Salvo!', 'success'); }
-    function approveAndProceedToPrepare() { if (draftKey.some(k => !k)) { showToast('Defina todas as respostas.', 'warning'); return; } persistActivityFromForm(); persistState(); showToast('Homologado!', 'success'); navigateTo('prepare'); }
-
-    function renderPrepareModule() {
-      const act = getActiveActivity(); if (!act) return;
-      document.getElementById('prepare-subtitle').textContent = `${act.title} • ${act.className}`;
-      document.getElementById('prepare-student-count').textContent = act.students.length;
-      const list = document.getElementById('prepare-student-list');
-      list.innerHTML = act.students.map(s => `<div class="flex items-center justify-between px-3 py-2 text-xs"><div class="truncate"><span class="font-mono font-bold text-slate-500 mr-1.5">${escapeHTML(s.number)}</span><span class="font-medium text-slate-800">${escapeHTML(s.name)}</span></div><button onclick="removeStudentFromActivity('${s.id}')" class="text-slate-400 hover:text-red-600 p-1 min-h-0 min-w-0" title="Remover"><i data-lucide="x" class="w-3.5 h-3.5"></i></button></div>`).join('');
-      renderPreparePreviewArea();
-    }
-
-    function downloadTemplateCSV() { const csv = ['N.°;Situação;Nome','01;Ativo;Ana Beatriz Souza','02;Ativo;Bruno Henrique Lima','03;Ativo;Camila Rodrigues Alves'].join('\n'); triggerFileDownload('modelo_lista_alunos_prof_qrcode.csv', '\uFEFF'+csv, 'text/csv;charset=utf-8;'); showToast('Modelo baixado!', 'success'); }
-    function handleImportCSV(e) {
-      const file = e.target.files && e.target.files[0]; if (!file) return;
-      const reader = new FileReader();
-      reader.onload = ev => {
-        const text = String(ev.target.result || '').replace(/^\uFEFF/, ''); const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-        if (!lines.length) { showToast('CSV vazio.', 'error'); return; }
-        const sep = lines[0].includes(';') ? ';' : ','; const imported = [];
-        lines.forEach((line, idx) => {
-          const cols = line.split(sep).map(c => c.replace(/^"|"$/g,'').trim()); if (idx === 0 && /nome|situa|n\.?/i.test(cols.join(' '))) return;
-          let num = String(imported.length+1).padStart(2,'0'), status = 'Ativo', name = '';
-          if (cols.length >= 3) { num = cols[0] || num; status = cols[1] || 'Ativo'; name = cols[2]; } else if (cols.length === 2) { num = cols[0] || num; name = cols[1]; } else { name = cols[0]; }
-          if (name) imported.push({ id:'imp-'+Date.now()+'-'+idx, number:num, status, name, corrected:false, score:null, answers:[] });
+        slides.forEach((slide, i) => {
+          slide.classList.toggle('active', i === index);
         });
-        if (!imported.length) { showToast('Nenhum aluno válido.', 'warning'); return; }
-        const act = getActiveActivity(); act.students = imported; persistState(); renderPrepareModule(); showToast(`${imported.length} alunos importados!`, 'success');
-      };
-      reader.readAsText(file, 'UTF-8'); e.target.value = '';
-    }
-    function loadSampleStudents() { const names = ['Ana Beatriz Souza','Bruno Henrique Lima','Camila Rodrigues Alves','Daniel Oliveira Santos','Eduarda Fernandes Costa','Felipe Martins Rocha','Gabriela Dias Pereira','Heitor Carvalho Mendes','Isabela Teixeira Moura','João Pedro Araújo','Larissa Azevedo Nunes','Lucas Gabriel Ribeiro']; const act = getActiveActivity(); act.students = names.map((name,i) => ({ id:'sample-'+Date.now()+'-'+i, number:String(i+1).padStart(2,'0'), status:'Ativo', name, corrected:false, score:null, answers:[] })); persistState(); renderPrepareModule(); showToast('12 alunos carregados!', 'success'); }
-    function addManualStudent(e) { if (e) e.preventDefault(); const nameInput = document.getElementById('manual-student-name'); const statusInput = document.getElementById('manual-student-status'); const name = (nameInput.value || '').trim(); if (!name) return; const act = getActiveActivity(); act.students.push({ id:'man-'+Date.now(), number:String(act.students.length+1).padStart(2,'0'), status:statusInput.value || 'Ativo', name, corrected:false, score:null, answers:[] }); nameInput.value = ''; persistState(); renderPrepareModule(); showToast('Aluno adicionado!', 'success'); }
-    function removeStudentFromActivity(id) { const act = getActiveActivity(); act.students = act.students.filter(s => s.id !== id); persistState(); renderPrepareModule(); showToast('Aluno removido.', 'info'); }
-    function setPreparePreviewTab(tab) { state.prepareTab = tab; document.getElementById('btn-mode-sheets').className = tab==='sheets' ? 'px-3 py-2 rounded-lg text-xs font-semibold bg-white text-navy-900 shadow-sm' : 'px-3 py-2 rounded-lg text-xs font-semibold text-slate-600'; document.getElementById('btn-mode-roster').className = tab==='roster' ? 'px-3 py-2 rounded-lg text-xs font-semibold bg-white text-navy-900 shadow-sm' : 'px-3 py-2 rounded-lg text-xs font-semibold text-slate-600'; document.getElementById('prepare-packing-bar').classList.toggle('hidden', tab === 'roster'); renderPreparePreviewArea(); }
-    function setPackingMode(mode) { state.packingMode = mode; renderPreparePreviewArea(); }
-  
-    function calculateOptimalPerSheet(act) {
-      if (state.packingMode !== 'auto') return parseInt(state.packingMode, 10) || 2;
-      const rowsPerCol = Math.ceil(act.questionsCount / act.columnsCount);
-      if (rowsPerCol <= 10 && act.columnsCount <= 2) return 4; 
-      if (rowsPerCol <= 20) return 2;
-      return 1;
-    }
 
-    function buildSingleStudentCardHTML(act, student, idx, perSheet) {
-      const valid = OPTION_LETTERS.slice(0, act.optionsCount);
-      const cols = act.columnsCount;
-      const perCol = Math.ceil(act.questionsCount / cols);
-      const qrPayload = `PROFQRCODE|${act.id}|${idx}|${student.number}`;
-      
-      const qrSize = perSheet===4?55:perSheet===2?65:80;
-      const bSize = perSheet===4?12:perSheet===2?14:16;
-      const fs = perSheet===4?8:perSheet===2?9:10;
-      
-      let colsHTML = '';
-      for (let c = 0; c < cols; c++) {
-        let rows = '';
-        for (let r = 0; r < perCol; r++) {
-          const qi = c*perCol + r; if (qi >= act.questionsCount) break;
-          const bubbles = valid.map(l => `<span style="display:inline-block;width:${bSize}px;height:${bSize}px;line-height:${bSize}px;border-radius:9999px;border:1.2px solid #0f172a;text-align:center;font-size:${fs-1}px;font-weight:700;color:#0f172a;margin-right:2px">${l}</span>`).join('');
-          rows += `<div style="display:flex;align-items:center;justify-content:space-between;padding:1.5px 0;border-bottom:1px dotted #e2e8f0"><span style="font-family:'JetBrains Mono',monospace;font-weight:800;font-size:${fs}px;color:#0f172a;margin-right:4px">${String(qi+1).padStart(2,'0')}</span><div style="white-space:nowrap">${bubbles}</div></div>`;
+        const pct = ((index + 1) / slides.length) * 100;
+        progressBar.style.width = pct + '%';
+      }
+
+      function startAuto() {
+        stopAuto();
+        if (!isAuto) return;
+        timerId = setInterval(() => {
+          const next = (currentIndex + 1) % slides.length;
+          showSlide(next);
+        }, 5000);
+      }
+
+      function stopAuto() {
+        if (timerId) {
+          clearInterval(timerId);
+          timerId = null;
         }
-        colsHTML += `<div style="flex:1;min-width:0;border:1px solid #cbd5e1;border-radius:5px;padding:4px 5px;background:#fff">${rows}</div>`;
       }
 
-      return `<div style="border:1.5px dashed #64748b;border-radius:8px;padding:8px 10px;background:#fff;position:relative;break-inside:avoid;page-break-inside:avoid;box-sizing:border-box">
-        <div style="position:absolute;top:2px;left:2px;width:24px;height:24px;background:#000;display:block;z-index:10;"></div>
-        <div style="position:absolute;top:2px;right:2px;width:24px;height:24px;background:#000;display:block;z-index:10;"></div>
-        <div style="position:absolute;bottom:2px;left:2px;width:24px;height:24px;background:#000;display:block;z-index:10;"></div>
-        <div style="position:absolute;bottom:2px;right:2px;width:24px;height:24px;background:#000;display:block;z-index:10;"></div>
-        
-        <div style="padding:0 10px">
-          <table style="width:100%;border-collapse:collapse;table-layout:fixed;border-bottom:1.5px solid #0f172a;padding-bottom:4px;margin-bottom:6px">
-            <tr>
-              <td style="vertical-align:top;padding-right:6px">
-                <div style="font-size:8px;font-weight:800;text-transform:uppercase;color:#059669">${escapeHTML(APP_NAME)} (${APP_VERSION}) • Folha OMR</div>
-                <div style="font-size:${perSheet===4?'10px':'11.5px'};font-weight:800;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHTML(act.title)}</div>
-                <div style="font-size:8.5px;color:#334155">${escapeHTML(act.school)} • ${escapeHTML(act.subject)} • ${escapeHTML(act.className)} • ${formatDateBR(act.date)}</div>
-                <div style="margin-top:3px;font-size:${perSheet===4?'9.5px':'10.5px'};font-weight:700;color:#0f172a;background:#f1f5f9;padding:2px 6px;border-radius:4px;border:1px solid #cbd5e1">N.° ${escapeHTML(student.number)} — ${escapeHTML(student.name)}</div>
-              </td>
-              <td style="width:${qrSize+8}px;vertical-align:middle;text-align:right">${generateQRHTML(qrPayload, qrSize)}</td>
-            </tr>
-          </table>
-          <div style="display:flex;gap:6px;align-items:stretch">${colsHTML}</div>
-          <div style="margin-top:6px;padding-top:4px;border-top:1px solid #e2e8f0;display:flex;justify-content:space-between;font-size:7.5px;color:#64748b">
-            <span>Assinatura: _____________________________</span>
-            <span>${escapeHTML(APP_CREDITS)}</span>
-          </div>
-        </div>
-      </div>`;
-    }
-    function buildPackedSheetsHTML(act) {
-      const students = act.students.length ? act.students : [{ id:'demo', number:'01', status:'Ativo', name:'Aluno Modelo' }];
-      const perSheet = calculateOptimalPerSheet(act); const total = Math.ceil(students.length / perSheet); const savingPct = perSheet > 1 ? Math.round(((students.length-total)/students.length)*100) : 0;
-      const badge = document.getElementById('packing-yield-badge'); const sub = document.getElementById('packing-yield-sub');
-      if (badge) badge.textContent = `A4: ${perSheet} por folha • ${total} folha(s)${savingPct>0?` (${savingPct}% economia)`:''}`;
-      if (sub) sub.textContent = `${act.questionsCount}q, ${act.optionsCount} alt., ${act.columnsCount} col.`;
-      let out = '';
-      for (let p = 0; p < total; p++) {
-        const chunk = students.slice(p*perSheet, p*perSheet + perSheet); const gridCols = perSheet===4?'1fr 1fr':'1fr'; const cards = chunk.map((st, off) => buildSingleStudentCardHTML(act, st, p*perSheet+off, perSheet)).join('');
-        out += `<div class="a4-sheet-page" style="width:100%;max-width:680px;margin:0 auto 18px;padding:12px;background:#fff;border:1px solid #cbd5e1;border-radius:10px;box-sizing:border-box;break-inside:avoid;page-break-inside:avoid;break-after:page;page-break-after:always"><div style="display:flex;justify-content:space-between;font-size:8.5px;color:#64748b;margin-bottom:6px;padding-bottom:4px;border-bottom:1px solid #e2e8f0"><span><strong>${escapeHTML(FOOTER_SIGNATURE)}</strong></span><span>A4 (${p+1}/${total})</span></div><div style="display:grid;grid-template-columns:${gridCols};gap:10px;align-items:stretch">${cards}</div><div style="margin-top:6px;padding-top:4px;border-top:1px solid #e2e8f0;text-align:center;font-size:8px;color:#64748b">${escapeHTML(FOOTER_SIGNATURE)}</div></div>`;
-      }
-      return out;
-    }
-    function buildRosterHTML(act) {
-      const rows = act.students.map((st, idx) => `<tr style="background:${idx%2===1?'#f8fafc':'#fff'};border-bottom:1px solid #cbd5e1;break-inside:avoid"><td style="padding:7px 6px;font-family:monospace;font-weight:700;font-size:10px;text-align:center;width:10%">${escapeHTML(st.number)}</td><td style="padding:7px 8px;font-size:10.5px;font-weight:600;width:48%">${escapeHTML(st.name)}</td><td style="padding:7px 6px;font-size:9.5px;text-align:center;width:14%">${escapeHTML(st.status)}</td><td style="padding:7px 8px;width:28%;border-left:1px solid #e2e8f0"></td></tr>`).join('');
-      return `<div class="a4-sheet-page" style="width:100%;max-width:680px;margin:0 auto;padding:14px;background:#fff;border:1px solid #cbd5e1;border-radius:10px;box-sizing:border-box"><div style="border-bottom:2px solid #0f172a;padding-bottom:8px;margin-bottom:10px"><div style="font-size:9px;font-weight:800;text-transform:uppercase;color:#059669">${escapeHTML(APP_NAME)} (${APP_VERSION}) • Lista de Presença</div><div style="font-size:14px;font-weight:800;margin:2px 0">${escapeHTML(act.title)}</div><div style="font-size:9.5px;color:#334155"><strong>Escola:</strong> ${escapeHTML(act.school)} | <strong>Disciplina:</strong> ${escapeHTML(act.subject)} | <strong>Turma:</strong> ${escapeHTML(act.className)} | <strong>Data:</strong> ${formatDateBR(act.date)}</div></div><table style="width:100%;border-collapse:collapse;table-layout:fixed;border:1px solid #94a3b8"><thead><tr style="background:#0f172a;color:#fff;font-size:9px;text-transform:uppercase"><th style="padding:7px 6px;text-align:center;width:10%">N.°</th><th style="padding:7px 8px;text-align:left;width:48%">Nome</th><th style="padding:7px 6px;text-align:center;width:14%">Situação</th><th style="padding:7px 8px;text-align:center;width:28%">Assinatura</th></tr></thead><tbody>${rows}</tbody></table><div style="margin-top:12px;padding-top:8px;border-top:1px solid #cbd5e1;font-size:9px;color:#475569">${escapeHTML(FOOTER_SIGNATURE)}</div></div>`;
-    }
-    function renderPreparePreviewArea() { const act = getActiveActivity(); const area = document.getElementById('printable-area'); if (!act || !area) return; area.innerHTML = state.prepareTab === 'roster' ? buildRosterHTML(act) : buildPackedSheetsHTML(act); refreshIcons(); }
-    function savePrepareCSV() { const act = getActiveActivity(); if (!act) return; let csv = '\uFEFFN.°;Nome;Situação\n'; act.students.forEach(s => { csv += [s.number, s.name, s.status].map(v => `"${String(v).replace(/"/g,'""')}"`).join(';') + '\n'; }); triggerFileDownload(`lista_${sanitizeFileName(act.title)}.csv`, csv, 'text/csv;charset=utf-8;'); showToast('CSV baixado!', 'success'); }
-    
-    function savePreparePDF() {
-      const act = getActiveActivity(); if (!act) return; const { jsPDF } = window.jspdf; const doc = new jsPDF({ orientation:'portrait', unit:'mm', format:'a4' });
-      doc.setFont('helvetica','bold'); doc.setFontSize(13); doc.text(`${APP_NAME} — Gabaritos`, 12, 16); doc.setFont('helvetica','normal'); doc.setFontSize(9.5); doc.text(`Escola: ${act.school}`, 12, 23); doc.text(`Turma: ${act.className} | Disciplina: ${act.subject}`, 12, 28); doc.text(`Avaliação: ${act.title} | Data: ${formatDateBR(act.date)}`, 12, 33); doc.line(12, 36, 198, 36);
-      let y = 44; doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.text('N.°', 12, y); doc.text('Nome', 24, y); doc.text('Situação', 150, y); y += 6; doc.setFont('helvetica','normal');
-      act.students.forEach(s => { if (y > 275) { addPdfFooter(doc); doc.addPage(); y = 18; } doc.text(String(s.number), 12, y); doc.text(String(s.name).slice(0,60), 24, y); doc.text(String(s.status), 150, y); y += 6; });
-      addPdfFooter(doc); doc.save(`gabaritos_${sanitizeFileName(act.title)}.pdf`); showToast('PDF baixado!', 'success');
-    }
-    
-    function addPdfFooter(doc) { const pageH = doc.internal.pageSize.getHeight(); doc.setFont('helvetica','italic'); doc.setFontSize(7.5); doc.setTextColor(120,120,120); doc.text(`${APP_NAME} • ${APP_VERSION}`, 12, pageH-8); doc.text(`${APP_CREDITS}`, 198, pageH-8, { align:'right' }); doc.setTextColor(0,0,0); }
-
-    function openPrintCenter(ctx) { state.printContext = ctx || 'prepare'; const m = document.getElementById('print-center-modal'); m.classList.remove('hidden'); m.classList.add('flex'); refreshIcons(); }
-    function closePrintCenter() { const m = document.getElementById('print-center-modal'); m.classList.add('hidden'); m.classList.remove('flex'); }
-    function executePrintCenter() {
-      const act = getActiveActivity(); if (!act) { closePrintCenter(); return; }
-      let html = '';
-      if (state.printContext === 'prepare') html = state.prepareTab === 'roster' ? buildRosterHTML(act) : buildPackedSheetsHTML(act);
-      else if (state.printContext === 'reports') html = buildClassReportPrintHTML(act);
-      else html = buildAnalyticsPrintHTML(act);
-      closePrintCenter(); runDirectPrint(html);
-    }
-    function executeDownloadPDFFromModal() { closePrintCenter(); if (state.printContext === 'prepare') savePreparePDF(); else if (state.printContext === 'reports') downloadReportPDF(); else downloadQuestionAnalyticsPDF(); }
-
-    function renderOMRModule() {
-      const act = getActiveActivity(); if (!act) return; const sel = document.getElementById('omr-student-select');
-      sel.innerHTML = act.students.map(s => `<option value="${s.id}">${escapeHTML(s.number)} — ${escapeHTML(s.name)}${s.corrected?' ✓':''}</option>`).join('');
-      if (!state.omrStudentId && act.students.length) state.omrStudentId = act.students[0].id;
-      sel.value = state.omrStudentId || ''; selectScanCandidate(state.omrStudentId); updateOMRProgress(); refreshIcons();
-    }
-    function updateOMRProgress() {
-      const act = getActiveActivity(); if (!act) return; const corrected = act.students.filter(s => s.corrected).length; const total = act.students.length;
-      document.getElementById('omr-progress-text').textContent = `${corrected} de ${total}`;
-      document.getElementById('omr-progress-bar').style.width = total ? `${Math.round(corrected/total*100)}%` : '0%';
-    }
-    function selectScanCandidate(id) {
-      state.omrStudentId = id; const act = getActiveActivity(); const st = act.students.find(s => s.id === id);
-      state.omrDraftAnswers = st && st.answers ? [...st.answers] : Array(act.questionsCount).fill(null); state.omrAnomalies = []; renderOMRReview();
-    }
-    function renderOMRReview() {
-      const act = getActiveActivity(); const st = act.students.find(s => s.id === state.omrStudentId);
-      if (!st) { document.getElementById('omr-review-student-name').textContent = 'Selecione um aluno'; document.getElementById('omr-review-grid').innerHTML = ''; return; }
-      document.getElementById('omr-review-student-name').textContent = `${st.number} — ${st.name}`;
-      while (state.omrDraftAnswers.length < act.questionsCount) state.omrDraftAnswers.push(null); if (state.omrDraftAnswers.length > act.questionsCount) state.omrDraftAnswers = state.omrDraftAnswers.slice(0, act.questionsCount);
-      const valid = OPTION_LETTERS.slice(0, act.optionsCount); let html = '';
-      for (let i = 0; i < act.questionsCount; i++) {
-        const sel = state.omrDraftAnswers[i]; const isAnomaly = state.omrAnomalies.includes(i);
-        const btns = valid.map(l => `<button onclick="pickOMRAnswer(${i},'${l}')" class="w-7 h-7 rounded-full text-xs font-bold border ${sel===l?'bg-emerald-600 text-white border-emerald-600':'bg-white text-slate-700 border-slate-300 hover:border-emerald-500'}">${l}</button>`).join('');
-        const clear = `<button onclick="pickOMRAnswer(${i}, null)" class="w-7 h-7 rounded-full text-xs font-bold border border-slate-300 text-slate-400 hover:text-red-600" aria-label="Limpar">×</button>`;
-        html += `<div class="flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-xl border ${isAnomaly?'border-amber-400 bg-amber-50':'border-slate-200 bg-slate-50/70'}"><span class="font-mono text-xs font-bold text-slate-700">Q${String(i+1).padStart(2,'0')}</span><div class="flex gap-1">${btns}${clear}</div></div>`;
-      }
-      document.getElementById('omr-review-grid').innerHTML = html;
-      const result = calculateWeightedScore(act, state.omrDraftAnswers);
-      document.getElementById('omr-live-hits').textContent = `${result.hits}/${act.questionsCount}`;
-      const badge = document.getElementById('omr-live-score-badge'); const c = getGradeColorStyle(result.score); badge.textContent = result.score.toFixed(1); badge.style.background = c.bg; badge.style.color = c.fg;
-    }
-    function pickOMRAnswer(i, letter) { state.omrDraftAnswers[i] = letter; state.omrAnomalies = state.omrAnomalies.filter(x => x !== i); renderOMRReview(); }
-    function saveCurrentStudentScan() {
-      const act = getActiveActivity(); const st = act.students.find(s => s.id === state.omrStudentId); if (!st) return;
-      const result = calculateWeightedScore(act, state.omrDraftAnswers); st.answers = [...state.omrDraftAnswers]; st.score = result.score; st.corrected = true;
-      persistState(); playBeep(880); showToast(`${st.name}: nota ${result.score.toFixed(1)} salva!`, 'success'); renderOMRModule();
-    }
-    function nextStudentScan() {
-      const act = getActiveActivity(); const idx = act.students.findIndex(s => s.id === state.omrStudentId);
-      if (idx >= 0 && idx < act.students.length - 1) { selectScanCandidate(act.students[idx+1].id); document.getElementById('omr-student-select').value = state.omrStudentId; } else showToast('Último aluno.', 'info');
-    }
-
-    function clearOverlay() {
-      const ov = document.getElementById('omr-overlay-canvas');
-      if (ov) { const ctx = ov.getContext('2d'); ctx.clearRect(0, 0, ov.width, ov.height); }
-    }
-
-    function drawOverlay(sourceCanvas, qrBox, bubblePoints, labelText) {
-      const ov = document.getElementById('omr-overlay-canvas');
-      if (!ov || !sourceCanvas) return;
-      ov.width = sourceCanvas.width;
-      ov.height = sourceCanvas.height;
-      const ctx = ov.getContext('2d');
-      ctx.clearRect(0, 0, ov.width, ov.height);
-      if (qrBox && qrBox.topLeftCorner) {
-        ctx.strokeStyle = '#10b981';
-        ctx.lineWidth = Math.max(3, ov.width / 250);
-        ctx.beginPath();
-        ctx.moveTo(qrBox.topLeftCorner.x, qrBox.topLeftCorner.y);
-        ctx.lineTo(qrBox.topRightCorner.x, qrBox.topRightCorner.y);
-        ctx.lineTo(qrBox.bottomRightCorner.x, qrBox.bottomRightCorner.y);
-        ctx.lineTo(qrBox.bottomLeftCorner.x, qrBox.bottomLeftCorner.y);
-        ctx.closePath();
-        ctx.stroke();
-      }
-      if (Array.isArray(bubblePoints)) {
-        ctx.strokeStyle = 'rgba(16, 185, 129, 0.8)';
-        ctx.lineWidth = 2;
-        bubblePoints.forEach(b => {
-          ctx.beginPath();
-          ctx.arc(b.x, b.y, Math.max(6, (b.w || 14) / 2), 0, Math.PI * 2);
-          ctx.stroke();
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const step = Number(tab.dataset.step);
+          showSlide(step);
+          // Pausa o modo automático quando o utilizador clica manualmente para ler com calma
+          isAuto = false;
+          autoToggle.classList.add('paused');
+          autoLabel.textContent = 'Pausado';
+          stopAuto();
         });
-      }
-    }
-
-    async function toggleOMRCamera() { if (state.cameraStream) { stopOMRCamera(); return; } await startOMRCamera(); }
-    async function startOMRCamera() {
-      if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') { showToast('Câmera exige HTTPS ou localhost.', 'warning'); return; }
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { showToast('Câmera não suportada. Use Enviar Foto.', 'error'); return; }
-      const constraintsList = [ { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false }, { video: { facingMode: 'environment' }, audio: false }, { video: true, audio: false } ];
-      let stream = null; let lastErr = null;
-      for (const constraints of constraintsList) { try { stream = await navigator.mediaDevices.getUserMedia(constraints); if (stream) break; } catch (err) { lastErr = err; if (err.name === 'NotAllowedError' || err.name === 'SecurityError') break; } }
-      if (!stream) { handleCameraError(lastErr); return; }
-      try {
-        state.cameraStream = stream; state.cameraTrack = stream.getVideoTracks()[0]; state.cameraCapabilities = state.cameraTrack.getCapabilities ? state.cameraTrack.getCapabilities() : {};
-        const video = document.getElementById('omr-video'); video.srcObject = stream; video.classList.remove('hidden');
-        document.getElementById('omr-camera-feed').classList.add('hidden'); document.getElementById('omr-capture-canvas').classList.add('hidden');
-        document.getElementById('omr-camera-dot').style.background = '#10b981'; document.getElementById('omr-camera-status-text').textContent = 'Câmera ativa';
-        document.getElementById('btn-toggle-camera-label').textContent = 'Desligar'; video.play().catch(e => console.warn(e)); startContinuousScan();
-      } catch (err) { handleCameraError(err); }
-    }
-    function handleCameraError(err) {
-      console.error('[Camera Error]', err); let msg = 'Falha ao acessar câmera.';
-      if (err && err.name === 'NotAllowedError') msg = 'Permissão negada. Verifique o cadeado na barra de endereço.'; else if (err && err.name === 'NotFoundError') msg = 'Nenhuma câmera encontrada.';
-      showToast(msg + ' Use Enviar Foto.', 'error'); stopOMRCamera();
-    }
-    function stopOMRCamera() {
-      state.continuousScanActive = false; if (state.cameraStream) { state.cameraStream.getTracks().forEach(t => t.stop()); state.cameraStream = null; state.cameraTrack = null; }
-      const video = document.getElementById('omr-video'); if (video) { video.srcObject = null; video.classList.add('hidden'); }
-      const feed = document.getElementById('omr-camera-feed'); if (feed) feed.classList.remove('hidden');
-      const dot = document.getElementById('omr-camera-dot'); if (dot) dot.style.background = '#64748b';
-      const txt = document.getElementById('omr-camera-status-text'); if (txt) txt.textContent = 'Câmera em espera';
-      const lbl = document.getElementById('btn-toggle-camera-label'); if (lbl) lbl.textContent = 'Ativar Câmera'; clearOverlay();
-    }
-    let scanLoopId = null;
-    function startContinuousScan() {
-      state.continuousScanActive = true; if (scanLoopId) cancelAnimationFrame(scanLoopId);
-      let lastTime = 0; const loop = (ts) => { if (!state.continuousScanActive) return; if (ts - lastTime > 160) { lastTime = ts; tryContinuousQRDetect(); } scanLoopId = requestAnimationFrame(loop); }; scanLoopId = requestAnimationFrame(loop);
-    }
-    function tryContinuousQRDetect() {
-      const video = document.getElementById('omr-video'); if (!video || !video.videoWidth || !state.cameraStream) return;
-      const tmp = document.createElement('canvas'); tmp.width = video.videoWidth * 0.5; tmp.height = video.videoHeight * 0.5;
-      const ctx = tmp.getContext('2d', { willReadFrequently: true }); ctx.drawImage(video, 0, 0, tmp.width, tmp.height);
-      const img = ctx.getImageData(0, 0, tmp.width, tmp.height); const res = jsQR(img.data, img.width, img.height);
-      if (res && res.data && res.data !== state.lastDetectedQR) { state.lastDetectedQR = res.data; document.getElementById('omr-qr-badge').textContent = 'QR: Lido'; parseAndApplyQR(res.data); playBeep(1200); }
-    }
-
-    function captureAndProcessOMRFrame() {
-      const video = document.getElementById('omr-video'); const canvas = document.getElementById('omr-capture-canvas');
-      if (!video || (!state.cameraStream && video.readyState !== 4)) { showToast('Ative a câmera ou envie uma foto.', 'warning'); return; }
-      if (!video.videoWidth) { showToast('Vídeo carregando...', 'info'); return; }
-      canvas.width = video.videoWidth; canvas.height = video.videoHeight;
-      const ctx = canvas.getContext('2d', { willReadFrequently: true }); ctx.drawImage(video, 0, 0);
-      canvas.classList.remove('hidden'); video.classList.add('hidden');
-      const result = analyzeSheetOMR(canvas, ctx); handleOMRAnalysis(result, canvas);
-    }
-    function handleOMRAnalysis(result, canvas) {
-      const frameBadge = document.getElementById('omr-frame-badge'); const act = getActiveActivity();
-      if (!result || !result.success) { frameBadge.textContent = 'Falha: ' + (result.reason || ''); showToast(result.reason || 'Não consegui analisar a folha.', 'warning'); drawOverlay(canvas, null, null, 'Falha'); return; }
-      frameBadge.textContent = `OMR: ${result.correctedCount}/${result.totalQuestions} lidas`;
-      if (result.qr && result.qr !== state.lastDetectedQR) { state.lastDetectedQR = result.qr; parseAndApplyQR(result.qr); }
-      if (act && result.answers.length === act.questionsCount) {
-        state.omrDraftAnswers = result.answers; state.omrAnomalies = result.anomalies; renderOMRReview(); playBeep(result.anomalies.length ? 600 : 1200); showToast(`Leitura: ${result.correctedCount}/${result.totalQuestions} questões`, result.anomalies.length ? 'warning' : 'success');
-      }
-      drawOverlay(canvas, result.qrBox, result.bubblePoints, `${result.correctedCount}/${result.totalQuestions}`);
-    }
-
-    function parseAndApplyQR(qrText) {
-      const parts = String(qrText).split('|'); if (parts[0] !== 'PROFQRCODE' || parts.length < 4) return;
-      const act = getActiveActivity(); if (!act || parts[1] !== act.id) return;
-      const idx = parseInt(parts[2], 10); if (!Number.isInteger(idx) || !act.students[idx]) return;
-      state.omrStudentId = act.students[idx].id; document.getElementById('omr-student-select').value = state.omrStudentId;
-      showToast(`QR: ${act.students[idx].name}`, 'success'); selectScanCandidate(state.omrStudentId);
-    }
-    function handleOMRPhotoUpload(e) {
-      const file = e.target.files && e.target.files[0]; if (!file) return;
-      const reader = new FileReader();
-      reader.onload = ev => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.getElementById('omr-capture-canvas'); canvas.width = img.width; canvas.height = img.height;
-          const ctx = canvas.getContext('2d', { willReadFrequently: true }); ctx.drawImage(img, 0, 0);
-          canvas.classList.remove('hidden'); document.getElementById('omr-video').classList.add('hidden'); document.getElementById('omr-camera-feed').classList.add('hidden');
-          const result = analyzeSheetOMR(canvas, ctx); handleOMRAnalysis(result, canvas);
-        };
-        img.src = ev.target.result;
-      };
-      reader.readAsDataURL(file); e.target.value = '';
-    }
-    function simulateCameraScan(withAnomaly) {
-      const act = getActiveActivity(); const st = act.students.find(s => s.id === state.omrStudentId); if (!st) return;
-      const valid = OPTION_LETTERS.slice(0, act.optionsCount); const draft = []; const anomalies = [];
-      for (let i = 0; i < act.questionsCount; i++) {
-        const correct = act.officialKey[i]; if (withAnomaly && (i === 1 || i === 4)) { draft.push(null); anomalies.push(i); continue; }
-        if (Math.random() < 0.8) draft.push(correct); else { const wrong = valid.filter(l => l !== correct); draft.push(wrong[Math.floor(Math.random()*wrong.length)]); }
-      }
-      state.omrDraftAnswers = draft; state.omrAnomalies = anomalies; renderOMRReview(); playBeep(withAnomaly ? 600 : 1200);
-      showToast(withAnomaly ? 'Simulação com anomalias.' : 'Simulação concluída.', withAnomaly ? 'warning' : 'success');
-    }
-
-    function getSortedStudentsForReport(act) { const copy = [...act.students]; if (state.reportSort === 'score') copy.sort((a,b) => (b.score||0) - (a.score||0)); else copy.sort((a,b) => String(a.name).localeCompare(String(b.name), 'pt-BR')); return copy; }
-    function setReportSort(mode) { state.reportSort = mode; document.getElementById('sort-alpha').className = mode==='alpha' ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm' : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600'; document.getElementById('sort-score').className = mode==='score' ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm' : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600'; renderReportsModule(); }
-    function computeQuestionAnalytics(act) {
-      const corrected = act.students.filter(s => s.corrected && Array.isArray(s.answers)); const letters = OPTION_LETTERS.slice(0, act.optionsCount); const out = [];
-      for (let q = 0; q < act.questionsCount; q++) {
-        const counts = {}; letters.forEach(l => counts[l] = 0); let hits = 0;
-        corrected.forEach(s => { const a = s.answers[q]; if (a && counts[a] !== undefined) counts[a]++; if (a === act.officialKey[q]) hits++; });
-        const total = corrected.length; const errors = total - hits; const hitRate = total > 0 ? Math.round((hits/total)*100) : 0; const errorRate = total > 0 ? Math.round((errors/total)*100) : 0;
-        const others = letters.filter(l => l !== act.officialKey[q]); const topDistractor = others.reduce((best, l) => counts[l] > (counts[best] || 0) ? l : best, others[0] || '');
-        let diagnosis = 'Bom'; if (hitRate < 50) diagnosis = 'Crítico'; else if (hitRate < 75) diagnosis = 'Atenção';
-        out.push({ qNum:q+1, official:act.officialKey[q], counts, hits, errors, hitRate, errorRate, topDistractor, diagnosis });
-      }
-      return out;
-    }
-    function renderReportsModule() {
-      const act = getActiveActivity(); if (!act) return; document.getElementById('reports-subtitle').textContent = `${act.title} • ${act.className}`;
-      const sorted = getSortedStudentsForReport(act); const corrected = act.students.filter(s => s.corrected); const avg = corrected.length ? corrected.reduce((a,s) => a + (s.score||0), 0) / corrected.length : 0;
-      document.getElementById('report-class-summary').textContent = `Média: ${avg.toFixed(1)} • ${corrected.length}/${act.students.length} corrigidos`;
-      document.getElementById('report-students-tbody').innerHTML = sorted.map(st => {
-        const hits = st.corrected ? (st.answers||[]).filter((a,i) => a === act.officialKey[i]).length : 0; const color = st.corrected ? getGradeColorStyle(st.score) : { bg:'#e2e8f0', fg:'#0f172a' };
-        return `<tr><td class="py-2.5 px-3 sm:px-4 font-mono font-bold text-slate-500">${escapeHTML(st.number)}</td><td class="py-2.5 px-3 sm:px-4 font-medium text-slate-800">${escapeHTML(st.name)}</td><td class="py-2.5 px-2 sm:px-4 text-center"><span class="px-2 py-0.5 rounded text-[11px] font-semibold ${st.status==='Ativo'?'bg-emerald-50 text-emerald-700':'bg-amber-50 text-amber-700'}">${escapeHTML(st.status)}</span></td><td class="py-2.5 px-2 sm:px-4 text-center font-semibold">${st.corrected ? `${hits}/${act.questionsCount}` : '—'}</td><td class="py-2.5 px-3 sm:px-4 text-right"><span class="px-2.5 py-1 rounded-lg text-xs font-extrabold" style="background:${color.bg};color:${color.fg}">${st.corrected ? Number(st.score).toFixed(1) : '—'}</span></td></tr>`;
-      }).join('');
-      const analytics = computeQuestionAnalytics(act);
-      document.getElementById('report-questions-analytics').innerHTML = analytics.map(q => {
-        const c = q.hitRate >= 75 ? 'bg-emerald-500' : q.hitRate >= 50 ? 'bg-amber-400' : 'bg-red-500';
-        return `<div class="border border-slate-200 rounded-xl p-3 space-y-1.5"><div class="flex justify-between items-center"><span class="font-mono font-bold text-xs text-slate-800">Q${String(q.qNum).padStart(2,'0')} <span class="text-emerald-600">(${q.official})</span></span><span class="text-[11px] font-bold text-slate-600">${q.hits} acertos</span></div><div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden"><div class="h-full ${c}" style="width:${q.hitRate}%"></div></div><div class="flex justify-between text-[11px] text-slate-500"><span>Acerto: <strong>${q.hitRate}%</strong></span><span>Distrator: <strong>${escapeHTML(q.topDistractor||'—')}</strong></span><span class="font-semibold ${q.diagnosis==='Bom'?'text-emerald-600':q.diagnosis==='Atenção'?'text-amber-600':'text-red-600'}">${q.diagnosis}</span></div></div>`;
-      }).join('');
-      refreshIcons();
-    }
-    function buildClassReportPrintHTML(act) {
-      const sorted = getSortedStudentsForReport(act);
-      const rows = sorted.map((st, idx) => { const hits = st.corrected ? (st.answers||[]).filter((a,i) => a === act.officialKey[i]).length : 0; const c = st.corrected ? getGradeColorStyle(st.score) : { bg:'#e2e8f0', fg:'#0f172a' }; return `<tr style="background:${idx%2===1?'#f8fafc':'#fff'};border-bottom:1px solid #cbd5e1;break-inside:avoid"><td style="border:1px solid #0f172a;padding:6px;text-align:center">${idx+1}º</td><td style="border:1px solid #0f172a;padding:6px;text-align:center">${escapeHTML(st.number)}</td><td style="border:1px solid #0f172a;padding:6px">${escapeHTML(st.name)}</td><td style="border:1px solid #0f172a;padding:6px;text-align:center">${escapeHTML(st.status)}</td><td style="border:1px solid #0f172a;padding:6px;text-align:center">${st.corrected ? hits+'/'+act.questionsCount : '—'}</td><td style="border:1px solid #0f172a;padding:6px;text-align:center;background:${c.bg};color:${c.fg};font-weight:700">${st.corrected ? Number(st.score).toFixed(1) : '—'}</td></tr>`; }).join('');
-      return `<div class="a4-sheet-page" style="width:100%;max-width:680px;margin:0 auto;padding:14px;background:#fff;border:1px solid #cbd5e1;border-radius:10px;box-sizing:border-box"><div style="border-bottom:2px solid #0f172a;padding-bottom:8px;margin-bottom:10px"><div style="font-size:9px;font-weight:800;text-transform:uppercase;color:#059669">${escapeHTML(APP_NAME)} (${APP_VERSION}) • Relatório</div><div style="font-size:14px;font-weight:800;margin:2px 0">${escapeHTML(act.title)}</div><div style="font-size:9.5px;color:#334155"><strong>Escola:</strong> ${escapeHTML(act.school)} | <strong>Disciplina:</strong> ${escapeHTML(act.subject)} | <strong>Turma:</strong> ${escapeHTML(act.className)} | <strong>Data:</strong> ${formatDateBR(act.date)}</div></div><table style="width:100%;border-collapse:collapse;table-layout:fixed;border:1px solid #0f172a;font-size:10px"><thead><tr style="background:#0f172a;color:#fff;font-size:9px;text-transform:uppercase"><th style="border:1px solid #0f172a;padding:6px;width:8%">Pos.</th><th style="border:1px solid #0f172a;padding:6px;width:9%">N.°</th><th style="border:1px solid #0f172a;padding:6px;width:50%">Aluno</th><th style="border:1px solid #0f172a;padding:6px;width:9%">Situação</th><th style="border:1px solid #0f172a;padding:6px;width:10%">Acertos</th><th style="border:1px solid #0f172a;padding:6px;width:14%">Nota</th></tr></thead><tbody>${rows}</tbody></table><div style="margin-top:12px;padding-top:8px;border-top:1px solid #cbd5e1;font-size:9px;color:#475569">${escapeHTML(FOOTER_SIGNATURE)}</div></div>`;
-    }
-    function buildAnalyticsPrintHTML(act) {
-      const analytics = computeQuestionAnalytics(act); const letters = OPTION_LETTERS.slice(0, act.optionsCount);
-      const rows = analytics.map(q => { const distText = letters.map(l => `${l}:${q.counts[l]}`).join(' · '); return `<tr><td style="border:1px solid #cbd5e1;padding:6px;text-align:center;font-weight:700">Q${String(q.qNum).padStart(2,'0')}</td><td style="border:1px solid #cbd5e1;padding:6px;text-align:center;font-weight:700">${escapeHTML(q.official)}</td><td style="border:1px solid #cbd5e1;padding:6px;text-align:center">${q.hits} (${q.hitRate}%)</td><td style="border:1px solid #cbd5e1;padding:6px;text-align:center">${q.errors} (${q.errorRate}%)</td><td style="border:1px solid #cbd5e1;padding:6px;font-size:9px">${escapeHTML(distText)}</td><td style="border:1px solid #cbd5e1;padding:6px;text-align:center">${escapeHTML(q.topDistractor||'—')}</td><td style="border:1px solid #cbd5e1;padding:6px;text-align:center;font-weight:700">${escapeHTML(q.diagnosis)}</td></tr>`; }).join('');
-      return `<div class="a4-sheet-page" style="width:100%;max-width:680px;margin:0 auto;padding:14px;background:#fff;border:1px solid #cbd5e1;border-radius:10px;box-sizing:border-box"><div style="border-bottom:2px solid #0f172a;padding-bottom:8px;margin-bottom:10px"><div style="font-size:15px;font-weight:800">${escapeHTML(APP_NAME)} — Analytics</div><div style="font-size:10.5px;color:#334155"><strong>Escola:</strong> ${escapeHTML(act.school)} • <strong>Turma:</strong> ${escapeHTML(act.className)} • <strong>Disciplina:</strong> ${escapeHTML(act.subject)}</div><div style="font-size:10.5px;color:#334155"><strong>Avaliação:</strong> ${escapeHTML(act.title)} • <strong>Data:</strong> ${formatDateBR(act.date)}</div></div><table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:10px"><thead><tr style="background:#0f172a;color:#fff"><th style="border:1px solid #0f172a;padding:6px;width:7%">Q</th><th style="border:1px solid #0f172a;padding:6px;width:7%">Gab.</th><th style="border:1px solid #0f172a;padding:6px;width:12%">Acertos</th><th style="border:1px solid #0f172a;padding:6px;width:12%">Erros</th><th style="border:1px solid #0f172a;padding:6px;width:32%">Distribuição</th><th style="border:1px solid #0f172a;padding:6px;width:15%">Distrator</th><th style="border:1px solid #0f172a;padding:6px;width:15%">Diagnóstico</th></tr></thead><tbody>${rows}</tbody></table><div style="margin-top:12px;padding-top:8px;border-top:1px solid #cbd5e1;font-size:9px;color:#475569">${escapeHTML(FOOTER_SIGNATURE)}</div></div>`;
-    }
-    function printFullReport() { const act = getActiveActivity(); if (act) runDirectPrint(buildClassReportPrintHTML(act)); }
-    function printQuestionAnalytics() { const act = getActiveActivity(); if (act) runDirectPrint(buildAnalyticsPrintHTML(act)); }
-    function downloadReportCSV() {
-      const act = getActiveActivity(); if (!act) return; const sorted = getSortedStudentsForReport(act); let csv = '\uFEFFPosição;N.°;Nome;Situação;Acertos;Total;Nota\n';
-      sorted.forEach((st, idx) => { const hits = st.corrected ? (st.answers||[]).filter((a,i) => a === act.officialKey[i]).length : 0; csv += [`${idx+1}º`, st.number, st.name, st.status||'Ativo', st.corrected?String(hits):'', String(act.questionsCount), st.corrected?Number(st.score).toFixed(1):''].map(v => `"${String(v).replace(/"/g,'""')}"`).join(';') + '\n'; });
-      triggerFileDownload(`relatorio_${sanitizeFileName(act.title)}.csv`, csv, 'text/csv;charset=utf-8;'); showToast('CSV baixado!', 'success');
-    }
-    function downloadReportPDF() {
-      const act = getActiveActivity(); if (!act) return; const sorted = getSortedStudentsForReport(act); const { jsPDF } = window.jspdf; const doc = new jsPDF({ orientation:'portrait', unit:'mm', format:'a4' });
-      doc.setFont('helvetica','bold'); doc.setFontSize(13); doc.text(`${APP_NAME} — RELATÓRIO`, 12, 16); doc.setFont('helvetica','normal'); doc.setFontSize(9.5); doc.text(`Escola: ${act.school}`, 12, 23); doc.text(`Turma: ${act.className} | Disciplina: ${act.subject}`, 12, 28); doc.text(`Avaliação: ${act.title} | Data: ${formatDateBR(act.date)}`, 12, 33); doc.line(12, 36, 198, 36);
-      let y = 42; doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.text('Pos.', 12, y); doc.text('N.°', 22, y); doc.text('Nome', 34, y); doc.text('Situação', 120, y); doc.text('Acertos', 148, y); doc.text('Nota', 178, y); doc.line(12, y+2, 198, y+2); y += 8; doc.setFont('helvetica','normal');
-      sorted.forEach((st, idx) => {
-        if (y > 275) { addPdfFooter(doc); doc.addPage(); y = 18; }
-        const hits = st.corrected ? (st.answers||[]).filter((a,i) => a === act.officialKey[i]).length : 0;
-        doc.text(String(idx+1)+'º', 12, y); doc.text(String(st.number), 22, y); doc.text(String(st.name).slice(0,42), 34, y); doc.text(String(st.status||'Ativo').slice(0,12), 120, y); doc.text(st.corrected ? `${hits}/${act.questionsCount}` : 'Pendente', 148, y);
-        const c = st.corrected ? getGradeColorStyle(st.score) : { bgRgb:[226,232,240], fgRgb:[15,23,42] };
-        doc.setFillColor(c.bgRgb[0], c.bgRgb[1], c.bgRgb[2]); doc.rect(174, y-4, 22, 6, 'F'); doc.setTextColor(c.fgRgb[0], c.fgRgb[1], c.fgRgb[2]); doc.text(st.corrected ? Number(st.score).toFixed(1) : '—', 185, y, { align:'center' }); doc.setTextColor(0,0,0); y += 8;
       });
-      addPdfFooter(doc); doc.save(`relatorio_${sanitizeFileName(act.title)}.pdf`); showToast('PDF baixado!', 'success');
-    }
-    function downloadQuestionAnalyticsPDF() {
-      const act = getActiveActivity(); if (!act) return; const analytics = computeQuestionAnalytics(act); const letters = OPTION_LETTERS.slice(0, act.optionsCount); const { jsPDF } = window.jspdf; const doc = new jsPDF({ orientation:'portrait', unit:'mm', format:'a4' });
-      doc.setFont('helvetica','bold'); doc.setFontSize(13); doc.text(`${APP_NAME} — ANALYTICS`, 12, 16); doc.setFont('helvetica','normal'); doc.setFontSize(9.5); doc.text(`Escola: ${act.school}`, 12, 23); doc.text(`Turma: ${act.className} | Disciplina: ${act.subject}`, 12, 28); doc.text(`Avaliação: ${act.title} | Data: ${formatDateBR(act.date)}`, 12, 33); doc.line(12, 36, 198, 36);
-      let y = 42; doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.text('Q', 12, y); doc.text('Gab.', 22, y); doc.text('Acertos', 34, y); doc.text('Erros', 58, y); doc.text('Distribuição', 80, y); doc.text('Distrator', 146, y); doc.text('Diagnóstico', 174, y); doc.line(12, y+2, 198, y+2); y += 8; doc.setFont('helvetica','normal');
-      analytics.forEach(q => {
-        if (y > 275) { addPdfFooter(doc); doc.addPage(); y = 18; }
-        const distText = letters.map(l => `${l}:${q.counts[l]}`).join(' '); doc.text('Q'+String(q.qNum).padStart(2,'0'), 12, y); doc.text(String(q.official), 22, y); doc.text(`${q.hits} (${q.hitRate}%)`, 34, y); doc.text(`${q.errors} (${q.errorRate}%)`, 58, y); doc.text(distText.slice(0,32), 80, y); doc.text(String(q.topDistractor||'—').slice(0,14), 146, y); doc.text(String(q.diagnosis).slice(0,18), 174, y); y += 7;
-      });
-      addPdfFooter(doc); doc.save(`analytics_${sanitizeFileName(act.title)}.pdf`); showToast('PDF de analytics baixado!', 'success');
-    }
-    function downloadQuestionAnalyticsCSV() {
-      const act = getActiveActivity(); if (!act) return; const analytics = computeQuestionAnalytics(act); const letters = OPTION_LETTERS.slice(0, act.optionsCount); let csv = '\uFEFFQuestão;Gabarito;Acertos;TaxaAcerto%;Erros;TaxaErro%;Distribuição;PrincipalDistrator;Diagnóstico\n';
-      analytics.forEach(q => { const dist = letters.map(l => `${l}:${q.counts[l]}`).join(' | '); csv += ['Q'+String(q.qNum).padStart(2,'0'), q.official, q.hits, q.hitRate, q.errors, q.errorRate, dist, q.topDistractor, q.diagnosis].map(v => `"${String(v).replace(/"/g,'""')}"`).join(';') + '\n'; });
-      triggerFileDownload(`analytics_${sanitizeFileName(act.title)}.csv`, csv, 'text/csv;charset=utf-8;'); showToast('CSV baixado!', 'success');
-    }
 
-    function openDeleteModal(id) { if (id) state.activeActivityId = id; const act = getActiveActivity(); if (!act) return; document.getElementById('delete-modal-text').textContent = `Tem certeza que deseja excluir permanentemente "${act.title}" (${act.className})?`; const m = document.getElementById('delete-modal'); m.classList.remove('hidden'); m.classList.add('flex'); refreshIcons(); }
-    function closeDeleteModal() { const m = document.getElementById('delete-modal'); m.classList.add('hidden'); m.classList.remove('flex'); }
-    function confirmDeleteActivity() { const act = getActiveActivity(); if (!act) { closeDeleteModal(); return; } state.activities = state.activities.filter(a => a.id !== act.id); state.activeActivityId = state.activities.length ? state.activities[0].id : null; persistState(); closeDeleteModal(); showToast('Atividade excluída.', 'info'); navigateTo('dashboard'); }
-
-    function buildSeedActivities() {
-      return [ { id:'act-1', school:'E.E. Prof. Antônio Carlos', subject:'Matemática', className:'9º Ano B', title:'Avaliação Bimestral de Álgebra e Geometria', date:'2026-12-05', questionsCount:10, optionsCount:5, columnsCount:2, maxScore:10, officialKey:['A','C','B','D','E','A','B','D','C','E'], questionWeights:Array(10).fill(1), students:[{ id:'s-1', number:'01', status:'Ativo', name:'Ana Beatriz Souza', corrected:true, score:9.0, answers:['A','C','B','D','E','A','B','D','A','E'] },{ id:'s-2', number:'02', status:'Ativo', name:'Bruno Henrique Lima', corrected:true, score:4.0, answers:['B','C','A','D','C','A','E','D','A','B'] },{ id:'s-3', number:'03', status:'Ativo', name:'Camila Rodrigues Alves', corrected:true, score:8.0, answers:['A','C','B','A','E','A','B','D','C','A'] },{ id:'s-4', number:'04', status:'Ativo', name:'Daniel Oliveira Santos', corrected:true, score:6.0, answers:['A','B','B','D','C','A','B','A','C','B'] },{ id:'s-5', number:'05', status:'Ativo', name:'Eduarda Fernandes Costa', corrected:true, score:10.0, answers:['A','C','B','D','E','A','B','D','C','E'] },{ id:'s-6', number:'06', status:'Ativo', name:'Felipe Martins Rocha', corrected:false, score:null, answers:[] },{ id:'s-7', number:'07', status:'Ativo', name:'Gabriela Dias Pereira', corrected:false, score:null, answers:[] },{ id:'s-8', number:'08', status:'Ativo', name:'Lucas Gabriel Mendes', corrected:true, score:5.0, answers:['A','A','B','D','B','C','B','A','C','D'] }] } ];
-    }
-
-    function exportGlobals() {
-      const fns = { selectHeroStage, toggleHeroAutoPlay, handleLogin, handleRegister, quickDemoLogin, logout, showLogin, showRegister, openForgotModal, closeForgotModal, requestPasswordReset, confirmPasswordReset, openProfileModal, closeProfileModal, saveProfile, openPasswordModal, closePasswordModal, changePassword, toggleUserMenu, toggleMobileNav, openInNewTab, maskPhone, navigateTo, renderDashboard, resetDashboardFilters, startNewActivity, openActivityEdit, openActivityPrepare, openActivityOMR, openActivityStats, updateFormConfig, updateLivePreview, selectOfficialKey, updateWeight, clearOfficialKey, autoFillOfficialKey, saveActivityOnly, approveAndProceedToPrepare, downloadTemplateCSV, handleImportCSV, loadSampleStudents, addManualStudent, removeStudentFromActivity, setPreparePreviewTab, setPackingMode, savePrepareCSV, savePreparePDF, openPrintCenter, closePrintCenter, executePrintCenter, executeDownloadPDFFromModal, toggleOMRCamera, stopOMRCamera, switchOMRCamera, toggleTorch, captureAndProcessOMRFrame, handleOMRPhotoUpload, simulateCameraScan, selectScanCandidate, pickOMRAnswer, saveCurrentStudentScan, nextStudentScan, setReportSort, downloadReportCSV, downloadReportPDF, printFullReport, downloadQuestionAnalyticsCSV, downloadQuestionAnalyticsPDF, printQuestionAnalytics, openDeleteModal, closeDeleteModal, confirmDeleteActivity };
-      for (const k in fns) { if (typeof fns[k] === 'function') { window[k] = fns[k]; } else { console.warn("Função não encontrada no escopo:", k); } }
-    }
-
-    let cvReadyState = false;
-    window.cvReady = function() {
-      if (typeof cv !== 'undefined' && cv.Mat) {
-        cvReadyState = true;
-        const warn = document.getElementById('cv-loading-warning');
-        if (warn) warn.style.display = 'none';
-      } else {
-        setTimeout(window.cvReady, 100);
-      }
-    };
-
-    window.analyzeSheetOMR = function(canvas, ctx) {
-      const W = canvas.width, H = canvas.height; const act = getActiveActivity();
-      if (!act) return { success: false, reason: 'Nenhuma atividade.' };
-      if (!cvReadyState) return { success: false, reason: 'O motor OpenCV ainda está carregando. Aguarde 5 segundos.' };
-
-      const fullImg = ctx.getImageData(0, 0, W, H);
-      
-      const qrRes = jsQR(fullImg.data, W, H, { inversionAttempts: 'attemptBoth' });
-      const qrText = qrRes ? qrRes.data : null; 
-      const qrBox = qrRes ? qrRes.location : null;
-
-      try {
-        let src = cv.matFromImageData(fullImg);
-        let gray = new cv.Mat();
-        cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY, 0);
-        
-        let thresh = new cv.Mat();
-        cv.threshold(gray, thresh, 100, 255, cv.THRESH_BINARY_INV);
-
-        let contours = new cv.MatVector();
-        let hierarchy = new cv.Mat();
-        cv.findContours(thresh, contours, hierarchy, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
-
-        let anchors = [];
-        let bubbles = [];
-        
-        for (let i = 0; i < contours.size(); ++i) {
-          let cnt = contours.get(i);
-          let area = cv.contourArea(cnt);
-          
-          if (area > 200 && area < 2000) { 
-            let peri = cv.arcLength(cnt, true);
-            let approx = new cv.Mat();
-            cv.approxPolyDP(cnt, approx, 0.04 * peri, true);
-            
-            if (approx.rows === 4 && area > 1000) {
-               let rect = cv.boundingRect(approx);
-               anchors.push({ x: rect.x, y: rect.y, w: rect.width, h: rect.height });
-            } 
-            else if (approx.rows > 4) {
-               let rect = cv.boundingRect(approx);
-               if (rect.width > 10 && rect.width < 45 && rect.height > 10 && rect.height < 45 && Math.abs(rect.width - rect.height) < 15) {
-                  bubbles.push({ x: rect.x + rect.width/2, y: rect.y + rect.height/2, w: rect.width, h: rect.height });
-               }
-            }
-            approx.delete();
-          }
-          cnt.delete();
+      autoToggle.addEventListener('click', () => {
+        isAuto = !isAuto;
+        autoToggle.classList.toggle('paused', !isAuto);
+        autoLabel.textContent = isAuto ? 'Auto' : 'Pausado';
+        if (isAuto) {
+          startAuto();
+        } else {
+          stopAuto();
         }
-
-        src.delete(); gray.delete(); thresh.delete(); contours.delete(); hierarchy.delete();
-
-        if (anchors.length < 4) return { success: false, reason: 'Não achei os 4 cantos pretos. Imprima a folha nova.', qr: qrText, qrBox };
-        if (bubbles.length < act.questionsCount * act.optionsCount) return { success: false, reason: `Achei apenas ${bubbles.length} bolinhas. Aproxime a câmera.`, qr: qrText, qrBox };
-
-        const detection = evaluateBubblesOpenCV_New(bubbles, act);
-
-        return {
-          success: true, answers: detection.answers, anomalies: detection.anomalies,
-          correctedCount: detection.answers.filter(a => a).length, totalQuestions: act.questionsCount,
-          qr: qrText, qrBox, bubblePoints: bubbles
-        };
-
-      } catch (err) {
-         console.error(err);
-         return { success: false, reason: 'Erro no processamento OpenCV.', qr: qrText, qrBox };
-      }
-    };
-
-    function evaluateBubblesOpenCV_New(bubbles, act) {
-      const rows = act.questionsCount; const cols = act.columnsCount; const options = act.optionsCount;
-      const valid = OPTION_LETTERS.slice(0, options);
-      const answers = Array(rows).fill(null); const anomalies = [];
-      
-      let rowsData = []; let currentY = bubbles[0].y; let currentRow = [];
-      
-      bubbles.forEach(b => {
-        if (Math.abs(b.y - currentY) > 20) { rowsData.push(currentRow); currentRow = []; currentY = b.y; }
-        currentRow.push(b);
       });
-      if (currentRow.length > 0) rowsData.push(currentRow);
-      rowsData.forEach(row => row.sort((a, b) => a.x - b.x));
 
-      let qIndex = 0;
-      for (let c = 0; c < cols; c++) {
-        for (let r = 0; r < Math.ceil(rows / cols); r++) {
-          if (qIndex >= rows) break;
-          let lineData = rowsData[r + (c * Math.ceil(rows/cols))];
-          if (!lineData) continue;
-
-          let questionBubbles = lineData.slice(0, options);
-          let filled = [];
-          questionBubbles.forEach((b, i) => {
-            const areaExterna = b.w * b.h;
-            const areaInterna = (b.w - 6) * (b.h - 6);
-            const fillRatio = areaInterna / areaExterna;
-            if (fillRatio > 0.35) filled.push({ letter: valid[i], pct: fillRatio });
-          });
-
-          if (filled.length === 0) { answers[qIndex] = null; anomalies.push(qIndex); } 
-          else if (filled.length === 1) { answers[qIndex] = filled[0].letter; } 
-          else { answers[qIndex] = filled.sort((a,b)=>b.pct - a.pct)[0].letter; anomalies.push(qIndex); }
-          
-          qIndex++;
-        }
-      }
-      return { answers, anomalies };
-    }
-
-    function switchOMRCamera() {
-      if (typeof state !== 'undefined' && state.cameraFacingMode) {
-        state.cameraFacingMode = state.cameraFacingMode === 'environment' ? 'user' : 'environment';
-        if (typeof stopOMRCamera === 'function') stopOMRCamera();
-        if (typeof startOMRCamera === 'function') startOMRCamera();
-      }
-    }
-    function toggleTorch() {
-      if (typeof showToast === 'function') showToast('Lanterna não suportada neste navegador.', 'warning');
-    }
-
-    function init() {
-      const stored = loadState(); state.activities = stored || buildSeedActivities(); if (!stored) persistState();
-      checkEnvironment(); exportGlobals();
-      initHeroStageGestures();
-      document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeForgotModal(); closeDeleteModal(); closePrintCenter(); closeProfileModal(); closePasswordModal(); } });
-      document.addEventListener('click', e => { const menu = document.getElementById('user-menu'); const btn = document.getElementById('user-menu-btn'); if (menu && !menu.classList.contains('hidden') && !menu.contains(e.target) && !btn.contains(e.target)) { menu.classList.add('hidden'); } });
-      const session = AuthProvider.getSession(); if (session) { const users = AuthProvider._loadUsers(); const user = users.find(u => u.email === session.email); if (user) { enterPortal(user); } else { AuthProvider.clearSession(); } }
-      refreshIcons();
-
-      if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('data:text/javascript;base64,' + btoa(`
-          self.addEventListener('install', e => self.skipWaiting());
-          self.addEventListener('activate', e => self.clients.claim());
-          self.addEventListener('fetch', e => {
-            e.respondWith(caches.open('profqr-v232').then(cache => {
-              return fetch(e.request).then(res => { cache.put(e.request, res.clone()); return res; }).catch(() => cache.match(e.request));
-            }));
-          });
-        `)).catch(e => console.log('SW erro:', e));
-      }
-    }
-
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-    else init();
-  })();
+      showSlide(currentIndex);
+      startAuto();
+    })();
   </script>
 </body>
 </html>
