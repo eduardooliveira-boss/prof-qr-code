@@ -1641,9 +1641,47 @@
       return [ { id:'act-1', school:'E.E. Prof. Antônio Carlos', subject:'Matemática', className:'9º Ano B', title:'Avaliação Bimestral de Álgebra e Geometria', date:'2026-12-05', questionsCount:10, optionsCount:5, columnsCount:2, maxScore:10, officialKey:['A','C','B','D','E','A','B','D','C','E'], questionWeights:Array(10).fill(1), students:[{ id:'s-1', number:'01', status:'Ativo', name:'Ana Beatriz Souza', corrected:true, score:9.0, answers:['A','C','B','D','E','A','B','D','A','E'] },{ id:'s-2', number:'02', status:'Ativo', name:'Bruno Henrique Lima', corrected:true, score:4.0, answers:['B','C','A','D','C','A','E','D','A','B'] },{ id:'s-3', number:'03', status:'Ativo', name:'Camila Rodrigues Alves', corrected:true, score:8.0, answers:['A','C','B','A','E','A','B','D','C','A'] },{ id:'s-4', number:'04', status:'Ativo', name:'Daniel Oliveira Santos', corrected:true, score:6.0, answers:['A','B','B','D','C','A','B','A','C','B'] },{ id:'s-5', number:'05', status:'Ativo', name:'Eduarda Fernandes Costa', corrected:true, score:10.0, answers:['A','C','B','D','E','A','B','D','C','E'] },{ id:'s-6', number:'06', status:'Ativo', name:'Felipe Martins Rocha', corrected:false, score:null, answers:[] },{ id:'s-7', number:'07', status:'Ativo', name:'Gabriela Dias Pereira', corrected:false, score:null, answers:[] },{ id:'s-8', number:'08', status:'Ativo', name:'Lucas Gabriel Mendes', corrected:true, score:5.0, answers:['A','A','B','D','B','C','B','A','C','D'] }] } ];
     }
 
+       // Função de segurança para a câmera não quebrar o site se estiver faltando
+    function switchOMRCamera() {
+      if (typeof state !== 'undefined' && state.cameraFacingMode) {
+        state.cameraFacingMode = state.cameraFacingMode === 'environment' ? 'user' : 'environment';
+        if (typeof stopOMRCamera === 'function') stopOMRCamera();
+        if (typeof startOMRCamera === 'function') startOMRCamera();
+      }
+    }
+    function toggleTorch() {
+      if (typeof showToast === 'function') showToast('Lanterna não suportada neste navegador.', 'warning');
+    }
+
     function exportGlobals() {
-      const fns = { handleLogin, handleRegister, quickDemoLogin, logout, showLogin, showRegister, openForgotModal, closeForgotModal, requestPasswordReset, confirmPasswordReset, openProfileModal, closeProfileModal, saveProfile, openPasswordModal, closePasswordModal, changePassword, toggleUserMenu, toggleMobileNav, openInNewTab, maskPhone, navigateTo, renderDashboard, resetDashboardFilters, startNewActivity, openActivityEdit, openActivityPrepare, openActivityOMR, openActivityStats, updateFormConfig, updateLivePreview, selectOfficialKey, updateWeight, clearOfficialKey, autoFillOfficialKey, saveActivityOnly, approveAndProceedToPrepare, downloadTemplateCSV, handleImportCSV, loadSampleStudents, addManualStudent, removeStudentFromActivity, setPreparePreviewTab, setPackingMode, savePrepareCSV, savePreparePDF, openPrintCenter, closePrintCenter, executePrintCenter, executeDownloadPDFFromModal, toggleOMRCamera, stopOMRCamera, switchOMRCamera, toggleTorch, captureAndProcessOMRFrame, handleOMRPhotoUpload, simulateCameraScan, selectScanCandidate, pickOMRAnswer, saveCurrentStudentScan, nextStudentScan, setReportSort, downloadReportCSV, downloadReportPDF, printFullReport, downloadQuestionAnalyticsCSV, downloadQuestionAnalyticsPDF, printQuestionAnalytics, openDeleteModal, closeDeleteModal, confirmDeleteActivity };
-      for (const k in fns) window[k] = fns[k];
+      const fns = { 
+        handleLogin, handleRegister, quickDemoLogin, logout, showLogin, showRegister, 
+        openForgotModal, closeForgotModal, requestPasswordReset, confirmPasswordReset, 
+        openProfileModal, closeProfileModal, saveProfile, openPasswordModal, closePasswordModal, 
+        changePassword, toggleUserMenu, toggleMobileNav, openInNewTab, maskPhone, 
+        navigateTo, renderDashboard, resetDashboardFilters, startNewActivity, 
+        openActivityEdit, openActivityPrepare, openActivityOMR, openActivityStats, 
+        updateFormConfig, updateLivePreview, selectOfficialKey, updateWeight, 
+        clearOfficialKey, autoFillOfficialKey, saveActivityOnly, approveAndProceedToPrepare, 
+        downloadTemplateCSV, handleImportCSV, loadSampleStudents, addManualStudent, 
+        removeStudentFromActivity, setPreparePreviewTab, setPackingMode, 
+        savePrepareCSV, savePreparePDF, openPrintCenter, closePrintCenter, 
+        executePrintCenter, executeDownloadPDFFromModal, toggleOMRCamera, stopOMRCamera, 
+        switchOMRCamera, toggleTorch, captureAndProcessOMRFrame, handleOMRPhotoUpload, 
+        simulateCameraScan, selectScanCandidate, pickOMRAnswer, saveCurrentStudentScan, 
+        nextStudentScan, setReportSort, downloadReportCSV, downloadReportPDF, printFullReport, 
+        downloadQuestionAnalyticsCSV, downloadQuestionAnalyticsPDF, printQuestionAnalytics, 
+        openDeleteModal, closeDeleteModal, confirmDeleteActivity 
+      };
+      
+      // Registra as funções no escopo global sem quebrar se alguma falhar
+      for (const k in fns) {
+        if (typeof fns[k] === 'function') {
+          window[k] = fns[k];
+        } else {
+          console.warn("Função não encontrada no escopo:", k);
+        }
+      }
     }
 
     function init() {
