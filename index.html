@@ -1202,21 +1202,32 @@
     function renderPreparePreviewArea() { const act = getActiveActivity(); const area = document.getElementById('printable-area'); if (!act || !area) return; area.innerHTML = state.prepareTab === 'roster' ? buildRosterHTML(act) : buildPackedSheetsHTML(act); refreshIcons(); }
     function savePrepareCSV() { const act = getActiveActivity(); if (!act) return; let csv = '\uFEFFN.°;Nome;Situação\n'; act.students.forEach(s => { csv += [s.number, s.name, s.status].map(v => `"${String(v).replace(/"/g,'""')}"`).join(';') + '\n'; }); triggerFileDownload(`lista_${sanitizeFileName(act.title)}.csv`, csv, 'text/csv;charset=utf-8;'); showToast('CSV baixado!', 'success'); }
     
-    function savePreparePDF() {
+        function savePreparePDF() {
       const act = getActiveActivity(); 
       if (!act) return; 
+      
       const area = document.getElementById('printable-area');
       if (!area) return;
 
-      const { jsPDF } = window.jspdf;
-      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      // Mostra um aviso de carregamento
+      showToast('Gerando PDF de alta qualidade...', 'info');
 
-      doc.html(area, {
-        callback: function (doc) {
-          doc.save(`gabaritos_${sanitizeFileName(act.title)}.pdf`);
-          showToast('PDF baixado com sucesso!', 'success');
-        },
-        x: 10, y: 10, width: 190, windowWidth: 800, autoPaging: 'text'
+      // Usa o html2canvas para tirar um "print" perfeito da tela
+      html2canvas(area, { scale: 2, useCORS: true, backgroundColor: '#ffffff' }).then(canvas => {
+        const imgData = canvas.toDataURL('image/jpeg', 0.95);
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF('p', 'mm', 'a4');
+        
+        const pdfWidth = pdf.internal.pageSize.getWidth();
+        const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+        
+        pdf.addImage(imgData, 'JPEG', 0, 0, pdfWidth, pdfHeight);
+        pdf.save(`gabaritos_${sanitizeFileName(act.title)}.pdf`);
+        
+        showToast('PDF baixado com sucesso!', 'success');
+      }).catch(err => {
+        console.error('Erro no PDF:', err);
+        showToast('Erro ao gerar PDF. Use a opção Imprimir.', 'error');
       });
     }
 
