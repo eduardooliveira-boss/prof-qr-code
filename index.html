@@ -1246,22 +1246,16 @@
       return 1;
     }
 
-    function buildSingleStudentCardHTML(act, student, idx, perSheet) {
-      const valid = OPTION_LETTERS.slice(0, act.optionsCount); 
-      const cols = act.columnsCount; 
-      const perCol = Math.ceil(act.questionsCount / cols); 
+        function buildSingleStudentCardHTML(act, student, idx, perSheet) {
+      const valid = OPTION_LETTERS.slice(0, act.optionsCount);
+      const cols = act.columnsCount;
+      const perCol = Math.ceil(act.questionsCount / cols);
       const qrPayload = `PROFQRCODE|${act.id}|${idx}|${student.number}`;
+      
       const qrSize = perSheet===4?55:perSheet===2?65:80;
-      const bSize = perSheet===4?12:perSheet===2?14:16; 
+      const bSize = perSheet===4?12:perSheet===2?14:16;
       const fs = perSheet===4?8:perSheet===2?9:10;
       
-      const anchorSVG = `<svg style="position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none;" xmlns="http://www.w3.org/2000/svg">
-        <rect x="4" y="4" width="20" height="20" fill="#000" />
-        <rect x="calc(100% - 24)" y="4" width="20" height="20" fill="#000" />
-        <rect x="4" y="calc(100% - 24)" width="20" height="20" fill="#000" />
-        <rect x="calc(100% - 24)" y="calc(100% - 24)" width="20" height="20" fill="#000" />
-      </svg>`;
-
       let colsHTML = '';
       for (let c = 0; c < cols; c++) {
         let rows = '';
@@ -1272,6 +1266,34 @@
         }
         colsHTML += `<div style="flex:1;min-width:0;border:1px solid #cbd5e1;border-radius:5px;padding:4px 5px;background:#fff">${rows}</div>`;
       }
+
+      // AQUI ESTÃO AS 4 ÂNCORAS PRETAS (Apenas esta versão deve existir)
+      return `<div style="border:1.5px dashed #64748b;border-radius:8px;padding:8px 10px;background:#fff;position:relative;break-inside:avoid;page-break-inside:avoid;box-sizing:border-box">
+        <div style="position:absolute;top:2px;left:2px;width:24px;height:24px;background:#000;display:block;z-index:10;"></div>
+        <div style="position:absolute;top:2px;right:2px;width:24px;height:24px;background:#000;display:block;z-index:10;"></div>
+        <div style="position:absolute;bottom:2px;left:2px;width:24px;height:24px;background:#000;display:block;z-index:10;"></div>
+        <div style="position:absolute;bottom:2px;right:2px;width:24px;height:24px;background:#000;display:block;z-index:10;"></div>
+        
+        <div style="padding:0 10px">
+          <table style="width:100%;border-collapse:collapse;table-layout:fixed;border-bottom:1.5px solid #0f172a;padding-bottom:4px;margin-bottom:6px">
+            <tr>
+              <td style="vertical-align:top;padding-right:6px">
+                <div style="font-size:8px;font-weight:800;text-transform:uppercase;color:#059669">${escapeHTML(APP_NAME)} (${APP_VERSION}) • Folha OMR</div>
+                <div style="font-size:${perSheet===4?'10px':'11.5px'};font-weight:800;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHTML(act.title)}</div>
+                <div style="font-size:8.5px;color:#334155">${escapeHTML(act.school)} • ${escapeHTML(act.subject)} • ${escapeHTML(act.className)} • ${formatDateBR(act.date)}</div>
+                <div style="margin-top:3px;font-size:${perSheet===4?'9.5px':'10.5px'};font-weight:700;color:#0f172a;background:#f1f5f9;padding:2px 6px;border-radius:4px;border:1px solid #cbd5e1">N.° ${escapeHTML(student.number)} — ${escapeHTML(student.name)}</div>
+              </td>
+              <td style="width:${qrSize+8}px;vertical-align:middle;text-align:right">${generateQRHTML(qrPayload, qrSize)}</td>
+            </tr>
+          </table>
+          <div style="display:flex;gap:6px;align-items:stretch">${colsHTML}</div>
+          <div style="margin-top:6px;padding-top:4px;border-top:1px solid #e2e8f0;display:flex;justify-content:space-between;font-size:7.5px;color:#64748b">
+            <span>Assinatura: _____________________________</span>
+            <span>${escapeHTML(APP_CREDITS)}</span>
+          </div>
+        </div>
+      </div>`;
+    }
       
                 function buildSingleStudentCardHTML(act, student, idx, perSheet) {
       const valid = OPTION_LETTERS.slice(0, act.optionsCount);
