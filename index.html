@@ -2,10 +2,10 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0f172a" />
   <meta name="description" content="Prof Qr Code — Gestão e correção inteligente de avaliações com leitura óptica (OMR) por câmera." />
-  <title>Prof Qr Code — v2.0.0</title>
+  <title>Prof Qr Code — v2.1.0</title>
 
   <script src="https://cdn.tailwindcss.com/3.4.16"></script>
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
@@ -30,8 +30,8 @@
     @page { size: A4 portrait; margin: 10mm; }
     @media print {
       html, body { background:#fff !important; margin:0 !important; padding:0 !important; }
-      #view-login, #app-shell, #print-center-modal, #delete-modal,
-      #forgot-modal, #toast-container, .no-print { display:none !important; }
+      #view-login, #view-register, #app-shell, #print-center-modal, #delete-modal,
+      #forgot-modal, #profile-modal, #password-modal, #toast-container, .no-print { display:none !important; }
       #print-stage { display:block !important; width:100% !important; max-width:190mm !important; margin:0 auto !important; }
       .a4-sheet-page { page-break-after: always !important; break-inside: avoid !important; border:none !important; }
       .a4-sheet-page:last-child { page-break-after: auto !important; }
@@ -40,15 +40,36 @@
     @keyframes fadeIn { from{opacity:0;transform:translateY(5px)} to{opacity:1;transform:translateY(0)} }
     .nav-pill { color:#cbd5e1; }
     .nav-pill.active { background:#10b981 !important; color:#0f172a !important; font-weight:700; }
-    /* Overlay de detecção OMR sobre o vídeo */
     .omr-overlay-canvas { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:15; }
-    /* Guia de enquadramento animado (cantoneiras) */
     .frame-guide { position:absolute; inset:8% 6%; pointer-events:none; z-index:16; border:2px dashed rgba(16,185,129,0.35); border-radius:12px; }
     .frame-guide::before { content:'Alinhe a folha dentro do quadro'; position:absolute; top:-22px; left:0; right:0; text-align:center; font-size:10px; color:#10b981; font-weight:600; letter-spacing:.5px; text-shadow:0 1px 2px rgba(0,0,0,.6); }
     .scan-line { position:absolute; left:8%; right:8%; height:2px; background:linear-gradient(90deg, transparent, #10b981, transparent); animation: scan 2.4s ease-in-out infinite; z-index:17; pointer-events:none; }
     @keyframes scan { 0%,100%{top:10%;opacity:.4} 50%{top:90%;opacity:1} }
     .badge-live { animation: pulse 1.6s ease-in-out infinite; }
     @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.55} }
+
+    /* ===== v2.1.0: MOBILE / SAFE AREA / TOUCH ===== */
+    @supports (padding: env(safe-area-inset-top)) {
+      body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+      header.sticky { padding-top: env(safe-area-inset-top); }
+    }
+    button, [role="button"], .touch-target { min-height: 44px; min-width: 44px; }
+    @media (max-width: 640px) {
+      .mobile-stack { display: flex !important; flex-direction: column !important; }
+      .mobile-full { width: 100% !important; }
+      .mobile-scroll-x { overflow-x: auto !important; -webkit-overflow-scrolling: touch; }
+      .mobile-hide { display: none !important; }
+      table.mobile-scroll-x { min-width: 560px; }
+    }
+    /* Botão flutuante "Abrir em nova aba" (só em embed) */
+    #embed-fab { display: none; position: fixed; bottom: 20px; right: 20px; z-index: 60; }
+    body.is-embedded #embed-fab { display: flex; }
+
+    /* Nav mobile: menu colapsável abaixo de 640px */
+    @media (max-width: 640px) {
+      #nav-modules { max-height: 0; overflow: hidden; transition: max-height 0.3s ease; }
+      #nav-modules.open { max-height: 400px; }
+    }
   </style>
 </head>
 
@@ -57,12 +78,18 @@
   <div id="print-stage" aria-hidden="true"></div>
   <div id="toast-container" class="fixed bottom-4 right-4 left-4 sm:left-auto z-50 flex flex-col gap-2 pointer-events-none no-print"></div>
 
-  <!-- Aviso global (ex.: HTTPS) -->
+  <!-- Aviso de ambiente (HTTPS/embed) -->
   <div id="env-warning" class="hidden bg-amber-100 border-b border-amber-300 text-amber-900 text-xs px-4 py-2 text-center no-print"></div>
+
+  <!-- FAB "Abrir em nova aba" (visível apenas em embed) -->
+  <button id="embed-fab" onclick="openInNewTab()" class="items-center gap-2 px-4 py-3 rounded-full bg-emerald-600 text-white shadow-xl hover:bg-emerald-700 text-xs font-semibold no-print" aria-label="Abrir em nova aba">
+    <i data-lucide="external-link" class="w-4 h-4"></i>
+    <span>Abrir em nova aba</span>
+  </button>
 
   <!-- ============ MODAL IMPRESSÃO ============ -->
   <div id="print-center-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
-    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 fade-in">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-200 fade-in max-h-[92vh] overflow-y-auto">
       <div class="flex justify-between items-start mb-4">
         <div class="flex items-center gap-3">
           <div class="w-11 h-11 rounded-xl bg-navy-50 text-navy-700 flex items-center justify-center"><i data-lucide="printer" class="w-5 h-5"></i></div>
@@ -71,7 +98,7 @@
             <p class="text-xs text-slate-500">A4 Retrato • jsPDF vetorial</p>
           </div>
         </div>
-        <button onclick="closePrintCenter()" class="text-slate-400 hover:text-slate-600 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+        <button onclick="closePrintCenter()" class="text-slate-400 hover:text-slate-600 p-1" aria-label="Fechar"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
       <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-start gap-2.5">
         <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"></i>
@@ -98,25 +125,114 @@
     </div>
   </div>
 
-  <!-- ============ MODAL ESQUECI SENHA ============ -->
+  <!-- ============ MODAL ESQUECI SENHA (v2.1.0: token exibido na tela) ============ -->
   <div id="forgot-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 fade-in">
       <div class="flex justify-between items-start mb-4">
         <div class="w-11 h-11 rounded-xl bg-navy-50 text-navy-700 flex items-center justify-center"><i data-lucide="key-round" class="w-5 h-5"></i></div>
-        <button onclick="closeForgotModal()" class="text-slate-400 hover:text-slate-600 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+        <button onclick="closeForgotModal()" class="text-slate-400 hover:text-slate-600 p-1" aria-label="Fechar"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
       <h3 class="text-lg font-bold text-slate-900">Recuperar Acesso</h3>
-      <form onsubmit="sendResetEmail(event)" class="mt-4 space-y-4">
-        <input type="email" id="forgot-email" required placeholder="prof.eduardo@escola.edu.br" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-navy-700 outline-none text-sm" />
+      <p class="text-sm text-slate-600 mt-1">Informe seu e-mail cadastrado.</p>
+
+      <form id="forgot-step-1" onsubmit="requestPasswordReset(event)" class="mt-4 space-y-4">
+        <input type="email" id="forgot-email" required placeholder="seu@email.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-navy-700 outline-none text-sm" />
         <div class="flex justify-end gap-2">
           <button type="button" onclick="closeForgotModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 text-sm font-medium">Cancelar</button>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-navy-800 text-white text-sm font-semibold flex items-center gap-2"><i data-lucide="send" class="w-4 h-4"></i> Enviar</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-navy-800 text-white text-sm font-semibold flex items-center gap-2"><i data-lucide="send" class="w-4 h-4"></i> Solicitar token</button>
+        </div>
+      </form>
+
+      <div id="forgot-step-2" class="hidden mt-4 space-y-4">
+        <div class="p-3 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-900 leading-relaxed">
+          <p class="font-bold mb-1">🔐 Modo demonstração</p>
+          <p>Como este é um protótipo client-side (sem backend), o token é exibido aqui em vez de enviado por e-mail. Em produção, seria enviado para seu e-mail.</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <p class="text-[11px] text-slate-500 uppercase font-bold tracking-wider mb-1">Seu token de redefinição</p>
+          <p id="forgot-token-display" class="font-mono text-base font-bold text-slate-900 select-all"></p>
+        </div>
+        <form onsubmit="confirmPasswordReset(event)" class="space-y-3">
+          <input type="text" id="reset-token-input" required placeholder="Cole o token aqui" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono" />
+          <input type="password" id="reset-new-password" required minlength="8" placeholder="Nova senha (≥ 8 chars, 1 maiúscula, 1 número)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+          <div class="flex justify-end gap-2">
+            <button type="button" onclick="closeForgotModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 text-sm font-medium">Cancelar</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold">Redefinir senha</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MODAL PERFIL (v2.1.0) ============ -->
+  <div id="profile-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 fade-in max-h-[92vh] overflow-y-auto">
+      <div class="flex justify-between items-start mb-4">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">Meu Perfil</h3>
+          <p class="text-xs text-slate-500">Edite seus dados cadastrais</p>
+        </div>
+        <button onclick="closeProfileModal()" class="text-slate-400 hover:text-slate-600 p-1" aria-label="Fechar"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="saveProfile(event)" class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Nome completo</label>
+            <input type="text" id="profile-name" required minlength="3" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">E-mail</label>
+            <input type="email" id="profile-email" disabled class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">WhatsApp</label>
+            <input type="tel" id="profile-phone" placeholder="(11) 98765-4321" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Escola</label>
+            <input type="text" id="profile-school" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Disciplina(s)</label>
+            <input type="text" id="profile-subjects" placeholder="Ex: Matemática, Física" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Como prefere ser contatado</label>
+            <div class="flex flex-wrap gap-3 text-sm">
+              <label class="inline-flex items-center gap-1.5"><input type="radio" name="profile-contact-pref" value="email" class="w-4 h-4" /> <span>E-mail</span></label>
+              <label class="inline-flex items-center gap-1.5"><input type="radio" name="profile-contact-pref" value="whatsapp" class="w-4 h-4" /> <span>WhatsApp</span></label>
+              <label class="inline-flex items-center gap-1.5"><input type="radio" name="profile-contact-pref" value="both" class="w-4 h-4" /> <span>Ambos</span></label>
+            </div>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeProfileModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 text-sm font-medium">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold flex items-center gap-2"><i data-lucide="save" class="w-4 h-4"></i> Salvar</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- ============ LOGIN ============ -->
+  <!-- ============ MODAL ALTERAR SENHA (v2.1.0) ============ -->
+  <div id="password-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 fade-in">
+      <div class="flex justify-between items-start mb-4">
+        <h3 class="text-lg font-bold text-slate-900">Alterar Senha</h3>
+        <button onclick="closePasswordModal()" class="text-slate-400 hover:text-slate-600 p-1" aria-label="Fechar"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="changePassword(event)" class="space-y-3">
+        <input type="password" id="pwd-current" required placeholder="Senha atual" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+        <input type="password" id="pwd-new" required minlength="8" placeholder="Nova senha (≥ 8 chars, 1 maiúscula, 1 número)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+        <input type="password" id="pwd-confirm" required placeholder="Confirmar nova senha" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closePasswordModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 text-sm font-medium">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-navy-800 text-white text-sm font-semibold">Alterar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============ LOGIN (v2.1.0 reformulado) ============ -->
   <div id="view-login" class="min-h-screen flex flex-col lg:flex-row w-full">
     <div class="lg:w-1/2 bg-gradient-to-br from-navy-900 via-navy-800 to-slate-900 text-white p-6 sm:p-10 lg:p-14 flex flex-col justify-between relative overflow-hidden">
       <div class="absolute -right-24 -top-24 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl"></div>
@@ -129,11 +245,11 @@
           </div>
         </div>
         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-emerald-300 font-mono text-xs font-bold">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> v2.0.0
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> v2.1.0
         </span>
       </div>
       <div class="relative z-10 my-8 max-w-lg">
-        <h1 class="text-3xl lg:text-4xl font-extrabold leading-tight">Corrija gabaritos físicos pela câmera com OMR real.</h1>
+        <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold leading-tight">Corrija gabaritos físicos pela câmera com OMR real.</h1>
         <p class="text-slate-300 mt-3 text-sm sm:text-base">Gere folhas A4 com QR único, escaneie pela câmera com correção de perspectiva e análise por questão.</p>
         <div class="grid grid-cols-3 gap-4 mt-6 pt-6 border-t border-white/10">
           <div><p class="text-2xl font-bold text-emerald-400">OMR</p><p class="text-xs text-slate-400 mt-0.5">Leitura real</p></div>
@@ -143,35 +259,128 @@
       </div>
       <div class="relative z-10 pt-4 border-t border-white/10 flex justify-between text-xs text-slate-300">
         <span><strong>Prof. Eduardo Oliveira</strong> — em fase de testes</span>
-        <span class="font-mono text-emerald-400">v2.0.0</span>
+        <span class="font-mono text-emerald-400">v2.1.0</span>
       </div>
     </div>
 
     <div class="lg:w-1/2 flex justify-center items-center p-6 sm:p-12 bg-white">
       <div class="w-full max-w-md">
         <h2 class="text-2xl font-bold text-slate-900 mb-1">Acesso ao Portal Docente</h2>
-        <p class="text-sm text-slate-500 mb-6">Entre com suas credenciais.</p>
+        <p class="text-sm text-slate-500 mb-6">Entre com suas credenciais ou crie uma conta.</p>
+
         <div id="login-error-alert" class="hidden mb-5 p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
           <p class="font-semibold">Falha na autenticação</p>
-          <p id="login-error-msg" class="text-xs mt-0.5">Preencha e-mail e senha.</p>
+          <p id="login-error-msg" class="text-xs mt-0.5"></p>
         </div>
+
         <form onsubmit="handleLogin(event)" class="space-y-4">
           <div>
             <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">E-mail</label>
-            <input type="text" id="login-email" placeholder="prof.eduardo@escola.edu.br" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-navy-700 outline-none text-sm" />
+            <input type="email" id="login-email" autocomplete="email" placeholder="seu@email.com" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-navy-700 outline-none text-sm" />
           </div>
           <div>
             <div class="flex justify-between mb-1.5">
               <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Senha</label>
               <button type="button" onclick="openForgotModal()" class="text-xs font-semibold text-navy-700 hover:text-emerald-600">Esqueci</button>
             </div>
-            <input type="password" id="login-password" placeholder="••••••••" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-navy-700 outline-none text-sm" />
+            <input type="password" id="login-password" autocomplete="current-password" placeholder="••••••••" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-navy-700 outline-none text-sm" />
           </div>
           <button type="submit" class="w-full py-3 rounded-xl bg-navy-800 hover:bg-navy-900 text-white font-semibold text-sm flex items-center justify-center gap-2">Entrar <i data-lucide="arrow-right" class="w-4 h-4"></i></button>
         </form>
-        <div class="relative my-6"><div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-200"></div></div><div class="relative flex justify-center text-xs uppercase"><span class="bg-white px-3 text-slate-400 font-medium">Demo</span></div></div>
-        <button type="button" onclick="quickDemoLogin()" class="w-full py-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-semibold text-sm flex items-center justify-center gap-2"><i data-lucide="zap" class="w-4 h-4"></i> Acesso Rápido</button>
-        <p class="mt-6 text-center text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-3">Prof Qr Code v2.0.0 • Elaborado por Professor Eduardo Oliveira</p>
+
+        <div class="relative my-6"><div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-200"></div></div><div class="relative flex justify-center text-xs uppercase"><span class="bg-white px-3 text-slate-400 font-medium">ou</span></div></div>
+
+        <button type="button" onclick="showRegister()" class="w-full py-3 rounded-xl border-2 border-emerald-500 text-emerald-700 hover:bg-emerald-50 font-semibold text-sm flex items-center justify-center gap-2"><i data-lucide="user-plus" class="w-4 h-4"></i> Criar Conta</button>
+
+        <div class="mt-4">
+          <button type="button" onclick="quickDemoLogin()" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs flex items-center justify-center gap-2"><i data-lucide="zap" class="w-3.5 h-3.5"></i> Acesso Rápido (Demonstração)</button>
+        </div>
+
+        <p class="mt-6 text-center text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-3">Prof Qr Code v2.1.0 • <strong>Protótipo</strong> — autenticação client-side, não use senhas reais</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ CADASTRO (v2.1.0) ============ -->
+  <div id="view-register" class="hidden min-h-screen flex flex-col lg:flex-row w-full">
+    <div class="lg:w-1/2 bg-gradient-to-br from-navy-900 via-navy-800 to-slate-900 text-white p-6 sm:p-10 lg:p-14 flex flex-col justify-between relative overflow-hidden">
+      <div class="absolute -right-24 -top-24 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl"></div>
+      <div class="relative z-10 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-xl bg-emerald-500 flex items-center justify-center"><i data-lucide="qr-code" class="w-6 h-6 text-white"></i></div>
+          <span class="font-extrabold text-xl">Prof <span class="text-emerald-400">Qr Code</span></span>
+        </div>
+      </div>
+      <div class="relative z-10 my-8 max-w-lg">
+        <h1 class="text-2xl sm:text-3xl font-extrabold leading-tight">Crie sua conta de professor.</h1>
+        <p class="text-slate-300 mt-3 text-sm">Seus dados ficam no seu dispositivo (localStorage). Não há servidor — protótipo client-side.</p>
+        <ul class="mt-6 space-y-3 text-sm text-slate-300">
+          <li class="flex items-start gap-2"><i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 mt-0.5 shrink-0"></i> Gestão de avaliações e gabaritos</li>
+          <li class="flex items-start gap-2"><i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 mt-0.5 shrink-0"></i> Impressão A4 e leitura OMR por câmera</li>
+          <li class="flex items-start gap-2"><i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 mt-0.5 shrink-0"></i> Relatórios e analytics por questão</li>
+        </ul>
+      </div>
+      <div class="relative z-10 pt-4 border-t border-white/10 text-xs text-slate-300">Prof. Eduardo Oliveira — v2.1.0</div>
+    </div>
+
+    <div class="lg:w-1/2 flex justify-center items-start sm:items-center p-6 sm:p-12 bg-white overflow-y-auto">
+      <div class="w-full max-w-md py-4">
+        <div class="flex justify-between items-center mb-6">
+          <div>
+            <h2 class="text-2xl font-bold text-slate-900">Criar Conta</h2>
+            <p class="text-sm text-slate-500">Dados obrigatórios marcados com *</p>
+          </div>
+          <button onclick="showLogin()" class="text-xs font-semibold text-navy-700 hover:text-emerald-600 flex items-center gap-1"><i data-lucide="arrow-left" class="w-3 h-3"></i> Voltar</button>
+        </div>
+
+        <div id="register-error-alert" class="hidden mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs"></div>
+
+        <form onsubmit="handleRegister(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Nome completo *</label>
+            <input type="text" id="reg-name" required minlength="3" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-navy-700 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">E-mail institucional *</label>
+            <input type="email" id="reg-email" required autocomplete="email" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-navy-700 outline-none" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">WhatsApp</label>
+              <input type="tel" id="reg-phone" placeholder="(11) 98765-4321" oninput="maskPhone(this)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Escola *</label>
+              <input type="text" id="reg-school" required minlength="3" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Disciplina(s)</label>
+            <input type="text" id="reg-subjects" placeholder="Ex: Matemática, Física" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Como prefere ser contatado</label>
+            <div class="flex flex-wrap gap-3 text-sm">
+              <label class="inline-flex items-center gap-1.5"><input type="radio" name="reg-contact-pref" value="email" checked class="w-4 h-4" /> E-mail</label>
+              <label class="inline-flex items-center gap-1.5"><input type="radio" name="reg-contact-pref" value="whatsapp" class="w-4 h-4" /> WhatsApp</label>
+              <label class="inline-flex items-center gap-1.5"><input type="radio" name="reg-contact-pref" value="both" class="w-4 h-4" /> Ambos</label>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Senha *</label>
+            <input type="password" id="reg-password" required minlength="8" autocomplete="new-password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+            <p class="text-[11px] text-slate-500 mt-1">Mínimo 8 caracteres, 1 maiúscula, 1 número.</p>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Confirmar senha *</label>
+            <input type="password" id="reg-password-confirm" required autocomplete="new-password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <label class="flex items-start gap-2 text-xs text-slate-600">
+            <input type="checkbox" id="reg-terms" required class="w-4 h-4 mt-0.5" />
+            <span>Concordo que este é um protótipo e que meus dados ficam no meu dispositivo (sem servidor).</span>
+          </label>
+          <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm flex items-center justify-center gap-2"><i data-lucide="user-check" class="w-4 h-4"></i> Criar conta</button>
+        </form>
       </div>
     </div>
   </div>
@@ -184,20 +393,32 @@
           <div class="w-9 h-9 rounded-lg bg-emerald-500 flex items-center justify-center"><i data-lucide="qr-code" class="w-5 h-5 text-white"></i></div>
           <div class="flex items-center gap-1.5 flex-wrap">
             <span class="font-extrabold text-base sm:text-lg">Prof <span class="text-emerald-400">Qr Code</span></span>
-            <span class="px-2 py-0.5 text-[10px] font-semibold uppercase bg-navy-800 text-slate-300 rounded-md border border-slate-700">Painel</span>
-            <span class="px-1.5 py-0.5 text-[10px] font-mono font-semibold bg-emerald-500/20 text-emerald-300 rounded border border-emerald-500/30">v2.0.0</span>
+            <span class="px-2 py-0.5 text-[10px] font-semibold uppercase bg-navy-800 text-slate-300 rounded-md border border-slate-700 hidden sm:inline">Painel</span>
+            <span class="px-1.5 py-0.5 text-[10px] font-mono font-semibold bg-emerald-500/20 text-emerald-300 rounded border border-emerald-500/30">v2.1.0</span>
           </div>
         </div>
-        <div class="flex items-center gap-2 sm:gap-4 shrink-0">
-          <div class="hidden md:block text-right">
-            <p id="header-user-name" class="text-sm font-semibold leading-none">Prof. Eduardo Oliveira</p>
-            <p class="text-[11px] text-emerald-400 mt-1">Portal Educacional</p>
-          </div>
-          <button onclick="logout()" class="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-navy-800 flex items-center gap-1.5 text-xs font-medium"><i data-lucide="log-out" class="w-4 h-4"></i><span class="hidden sm:inline">Sair</span></button>
+
+        <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+          <button id="user-menu-btn" onclick="toggleUserMenu()" class="flex items-center gap-2 p-1 rounded-lg hover:bg-navy-800 transition" aria-label="Menu do usuário">
+            <div class="hidden md:block text-right">
+              <p id="header-user-name" class="text-sm font-semibold leading-none">—</p>
+              <p class="text-[11px] text-emerald-400 mt-1">Portal Educacional</p>
+            </div>
+            <div id="header-user-avatar" class="w-9 h-9 rounded-full bg-navy-700 border border-slate-600 flex items-center justify-center font-bold text-sm text-emerald-300">--</div>
+          </button>
+          <button onclick="toggleMobileNav()" class="sm:hidden p-2 rounded-lg hover:bg-navy-800" aria-label="Menu"><i data-lucide="menu" class="w-5 h-5"></i></button>
+        </div>
+
+        <div id="user-menu" class="hidden absolute right-2 top-14 mt-1 w-56 bg-white text-slate-800 rounded-xl shadow-xl border border-slate-200 z-40 py-1">
+          <button onclick="openProfileModal()" class="w-full text-left px-4 py-2.5 text-sm hover:bg-slate-50 flex items-center gap-2"><i data-lucide="user" class="w-4 h-4 text-slate-500"></i> Meu perfil</button>
+          <button onclick="openPasswordModal()" class="w-full text-left px-4 py-2.5 text-sm hover:bg-slate-50 flex items-center gap-2"><i data-lucide="key" class="w-4 h-4 text-slate-500"></i> Alterar senha</button>
+          <div class="border-t border-slate-100 my-1"></div>
+          <button onclick="logout()" class="w-full text-left px-4 py-2.5 text-sm hover:bg-red-50 text-red-600 flex items-center gap-2"><i data-lucide="log-out" class="w-4 h-4"></i> Sair</button>
         </div>
       </div>
-      <nav class="bg-navy-800/90 border-t border-slate-700/60 w-full">
-        <div class="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 py-2 grid grid-cols-2 sm:grid-cols-3 lg:flex gap-1.5 text-[11px] sm:text-xs">
+
+      <nav id="nav-modules-wrap" class="bg-navy-800/90 border-t border-slate-700/60 w-full">
+        <div class="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 py-2 grid grid-cols-2 sm:grid-cols-3 lg:flex gap-1.5 text-[11px] sm:text-xs" id="nav-modules">
           <button onclick="navigateTo('dashboard')" id="nav-dashboard" class="nav-pill lg:flex-1 px-2.5 py-2 rounded-lg font-medium flex items-center justify-center gap-1.5"><i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i><span>M2: Dashboard</span></button>
           <button onclick="navigateTo('create')" id="nav-create" class="nav-pill lg:flex-1 px-2.5 py-2 rounded-lg font-medium flex items-center justify-center gap-1.5"><i data-lucide="file-check-2" class="w-3.5 h-3.5"></i><span>M3: Gabarito</span></button>
           <button onclick="navigateTo('prepare')" id="nav-prepare" class="nav-pill lg:flex-1 px-2.5 py-2 rounded-lg font-medium flex items-center justify-center gap-1.5"><i data-lucide="printer" class="w-3.5 h-3.5"></i><span>M4: Impressão</span></button>
@@ -206,10 +427,9 @@
         </div>
       </nav>
     </header>
-
     <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8">
 
-      <!-- M2 -->
+      <!-- M2: DASHBOARD -->
       <section id="module-dashboard" class="space-y-6 fade-in">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
@@ -260,14 +480,14 @@
         </div>
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div class="lg:col-span-7 space-y-6">
-            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+            <div class="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
               <h2 class="text-base font-bold text-slate-900 flex items-center gap-2"><i data-lucide="clipboard-list" class="w-5 h-5 text-navy-700"></i> Identificação</h2>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <input type="text" id="form-school" oninput="updateLivePreview()" placeholder="Escola" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-navy-700 outline-none" />
-                <input type="text" id="form-subject" oninput="updateLivePreview()" placeholder="Disciplina" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-navy-700 outline-none" />
-                <input type="text" id="form-class" oninput="updateLivePreview()" placeholder="Turma" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-navy-700 outline-none" />
-                <input type="date" id="form-date" oninput="updateLivePreview()" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-navy-700 outline-none" />
-                <input type="text" id="form-title" oninput="updateLivePreview()" placeholder="Título da prova" class="sm:col-span-2 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-navy-700 outline-none" />
+                <input type="text" id="form-school" oninput="updateLivePreview()" placeholder="Escola" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+                <input type="text" id="form-subject" oninput="updateLivePreview()" placeholder="Disciplina" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+                <input type="text" id="form-class" oninput="updateLivePreview()" placeholder="Turma" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+                <input type="date" id="form-date" oninput="updateLivePreview()" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+                <input type="text" id="form-title" oninput="updateLivePreview()" placeholder="Título da prova" class="sm:col-span-2 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
               </div>
               <div class="pt-3 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div><label class="block text-xs font-semibold text-slate-600 mb-1">Questões</label><input type="number" id="form-questions" min="5" max="50" value="10" oninput="updateFormConfig()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-center" /></div>
@@ -284,8 +504,8 @@
                 <div><label class="block text-xs font-semibold text-slate-600 mb-1">Nota Máx.</label><input type="number" id="form-max-score" min="1" max="100" step="0.5" value="10" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-center" /></div>
               </div>
             </div>
-            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-              <div class="flex justify-between items-center">
+            <div class="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+              <div class="flex flex-wrap justify-between items-center gap-2">
                 <h2 class="text-base font-bold text-slate-900 flex items-center gap-2"><i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600"></i> Gabarito & Pesos</h2>
                 <div class="flex gap-2">
                   <button onclick="clearOfficialKey()" class="px-3 py-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-semibold">Limpar</button>
@@ -296,7 +516,7 @@
             </div>
           </div>
           <div class="lg:col-span-5">
-            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm lg:sticky lg:top-28">
+            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm lg:sticky lg:top-28">
               <div class="flex justify-between items-center mb-3">
                 <span class="text-xs font-bold uppercase text-slate-500">Pré-visualização A4</span>
                 <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[11px] font-semibold">Live</span>
@@ -323,9 +543,8 @@
         </div>
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div class="lg:col-span-4 space-y-5 no-print">
-            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
               <h2 class="text-base font-bold text-slate-900 flex items-center gap-2"><i data-lucide="file-spreadsheet" class="w-5 h-5 text-emerald-600"></i> Lista de Alunos</h2>
-              <p class="text-xs text-slate-500">Colunas: <strong>N.°;Situação;Nome</strong></p>
               <button onclick="downloadTemplateCSV()" class="w-full py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold text-xs flex items-center justify-center gap-2"><i data-lucide="download" class="w-4 h-4"></i> Modelo .CSV</button>
               <label class="w-full py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 font-semibold text-xs flex items-center justify-center gap-2 cursor-pointer">
                 <i data-lucide="upload" class="w-4 h-4"></i> Importar .CSV
@@ -333,7 +552,7 @@
               </label>
               <button onclick="loadSampleStudents()" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs flex items-center justify-center gap-1.5"><i data-lucide="users-round" class="w-3.5 h-3.5"></i> Turma Exemplo (12)</button>
               <form onsubmit="addManualStudent(event)" class="pt-4 border-t border-slate-200 space-y-3">
-                <input type="text" id="manual-student-name" required placeholder="Nome do aluno" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-emerald-600" />
+                <input type="text" id="manual-student-name" required placeholder="Nome do aluno" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs" />
                 <select id="manual-student-status" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs bg-white font-semibold">
                   <option value="Ativo">Ativo</option><option value="Transferido">Transferido</option>
                 </select>
@@ -358,7 +577,7 @@
                   <button onclick="openPrintCenter('prepare')" class="px-3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs flex items-center justify-center gap-1.5"><i data-lucide="printer" class="w-4 h-4"></i> Imprimir</button>
                 </div>
               </div>
-              <div id="prepare-packing-bar" class="pt-3 border-t border-slate-100 flex justify-between items-center gap-2.5">
+              <div id="prepare-packing-bar" class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2.5">
                 <div class="flex items-center gap-2">
                   <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center"><i data-lucide="layers" class="w-4 h-4"></i></span>
                   <div>
@@ -371,18 +590,18 @@
                 </select>
               </div>
             </div>
-            <div id="printable-area" class="space-y-6"></div>
+            <div id="printable-area" class="space-y-6 mobile-scroll-x"></div>
           </div>
         </div>
       </section>
 
-      <!-- M5 — OMR (REESCRITO) -->
+      <!-- M5: OMR v2.1.0 -->
       <section id="module-omr" class="hidden space-y-6 fade-in">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <span class="text-xs font-bold uppercase text-emerald-600">Módulo 5 • Visão Computacional</span>
             <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Leitura OMR Real</h1>
-            <p class="text-xs sm:text-sm text-slate-500">QR Code + bolinhas com correção de perspectiva e detecção contínua.</p>
+            <p class="text-xs sm:text-sm text-slate-500">QR Code + bolinhas com correção de perspectiva.</p>
           </div>
           <button onclick="stopOMRCamera(); navigateTo('reports')" class="px-4 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-900 text-white text-sm font-semibold flex items-center gap-2">Ver Relatórios <i data-lucide="bar-chart-3" class="w-4 h-4"></i></button>
         </div>
@@ -395,6 +614,16 @@
           <div class="flex items-center gap-4">
             <div class="text-right"><p class="text-xs text-slate-500">Progresso</p><p id="omr-progress-text" class="text-sm font-bold text-slate-900">0 de 0</p></div>
             <div class="w-32 h-2.5 bg-slate-100 rounded-full overflow-hidden"><div id="omr-progress-bar" class="h-full bg-emerald-500 transition-all" style="width:0%"></div></div>
+          </div>
+        </div>
+
+        <!-- Aviso de embed (v2.1.0) -->
+        <div id="omr-embed-warning" class="hidden p-4 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-sm flex items-start gap-3">
+          <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i>
+          <div>
+            <p class="font-bold">Câmera bloqueada em iframe</p>
+            <p class="text-xs mt-1">O site que incorpora este app precisa permitir câmera no iframe: <code class="bg-amber-100 px-1 py-0.5 rounded text-[11px]">&lt;iframe allow="camera"&gt;</code>. Enquanto isso, use <strong>Enviar Foto</strong> ou abra em nova aba.</p>
+            <button onclick="openInNewTab()" class="mt-2 px-3 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-semibold flex items-center gap-1.5"><i data-lucide="external-link" class="w-3.5 h-3.5"></i> Abrir em nova aba</button>
           </div>
         </div>
 
@@ -414,7 +643,7 @@
 
               <div class="relative aspect-[3/4] max-h-[440px] mx-auto bg-slate-950 rounded-xl border-2 border-slate-700 overflow-hidden">
                 <div class="frame-guide"></div>
-                <div class="scan-line" id="scan-line"></div>
+                <div class="scan-line"></div>
                 <video id="omr-video" playsinline autoplay muted class="hidden w-full h-full object-cover"></video>
                 <canvas id="omr-capture-canvas" class="hidden w-full h-full object-contain bg-slate-950"></canvas>
                 <canvas id="omr-overlay-canvas" class="omr-overlay-canvas"></canvas>
@@ -431,15 +660,15 @@
               </div>
 
               <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <button id="btn-toggle-camera" onclick="toggleOMRCamera()" class="py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5">
+                <button id="btn-toggle-camera" onclick="toggleOMRCamera()" class="py-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5">
                   <i data-lucide="video" class="w-4 h-4"></i> <span id="btn-toggle-camera-label">Ativar Câmera</span>
                 </button>
-                <button onclick="captureAndProcessOMRFrame()" class="py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white font-bold text-xs flex items-center justify-center gap-1.5">
+                <button onclick="captureAndProcessOMRFrame()" class="py-3 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white font-bold text-xs flex items-center justify-center gap-1.5">
                   <i data-lucide="aperture" class="w-4 h-4"></i> Capturar & Ler
                 </button>
               </div>
 
-              <label class="mt-2 w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 font-semibold text-xs flex items-center justify-center gap-2 cursor-pointer">
+              <label class="mt-2 w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 font-semibold text-xs flex items-center justify-center gap-2 cursor-pointer">
                 <i data-lucide="image-plus" class="w-4 h-4 text-emerald-400"></i> Enviar Foto
                 <input type="file" id="omr-photo-input" accept="image/*" capture="environment" onchange="handleOMRPhotoUpload(event)" class="hidden" />
               </label>
@@ -452,10 +681,10 @@
           </div>
 
           <div class="lg:col-span-7 space-y-4">
-            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5">
+            <div class="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5">
               <div class="flex flex-col sm:flex-row justify-between gap-4 pb-4 border-b border-slate-100">
                 <div>
-                  <h2 id="omr-review-student-name" class="text-lg font-bold text-slate-900">Selecione um aluno</h2>
+                  <h2 id="omr-review-student-name" class="text-base sm:text-lg font-bold text-slate-900">Selecione um aluno</h2>
                   <p class="text-xs text-slate-500">Toque para corrigir manualmente.</p>
                 </div>
                 <div class="flex items-center gap-3 bg-slate-50 px-4 py-2.5 rounded-2xl border border-slate-200">
@@ -514,7 +743,7 @@
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
-            <div class="p-5 border-b border-slate-100 flex justify-between gap-3">
+            <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row justify-between gap-3">
               <div>
                 <h2 class="text-base font-bold text-slate-900">Resultados da Turma</h2>
                 <p id="report-class-summary" class="text-xs text-slate-500">Média: --</p>
@@ -524,22 +753,22 @@
                 <button onclick="setReportSort('score')" id="sort-score" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600">Nota ↓</button>
               </div>
             </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse">
+            <div class="overflow-x-auto mobile-scroll-x">
+              <table class="w-full text-left border-collapse mobile-scroll-x">
                 <thead>
                   <tr class="bg-slate-50 text-[11px] font-bold uppercase text-slate-500 border-b border-slate-200">
-                    <th class="py-3 px-4">N.°</th>
-                    <th class="py-3 px-4">Aluno</th>
-                    <th class="py-3 px-4 text-center">Situação</th>
-                    <th class="py-3 px-4 text-center">Acertos</th>
-                    <th class="py-3 px-4 text-right">Nota</th>
+                    <th class="py-3 px-3 sm:px-4">N.°</th>
+                    <th class="py-3 px-3 sm:px-4">Aluno</th>
+                    <th class="py-3 px-2 sm:px-4 text-center">Situação</th>
+                    <th class="py-3 px-2 sm:px-4 text-center">Acertos</th>
+                    <th class="py-3 px-3 sm:px-4 text-right">Nota</th>
                   </tr>
                 </thead>
                 <tbody id="report-students-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
               </table>
             </div>
           </div>
-          <div class="lg:col-span-5 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4 flex flex-col">
+          <div class="lg:col-span-5 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4 flex flex-col">
             <div class="space-y-3 pb-3 border-b border-slate-100">
               <h2 class="text-base font-bold text-slate-900 flex items-center gap-2"><i data-lucide="pie-chart" class="w-5 h-5 text-purple-600"></i> Analytics por Questão</h2>
               <div class="grid grid-cols-3 gap-2 no-print">
@@ -555,20 +784,12 @@
     </main>
 
     <footer class="bg-white border-t border-slate-200 py-4 px-4 text-xs text-slate-500 no-print mt-auto">
-      <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between gap-2">
-        <span><strong class="text-slate-800">Prof Qr Code</strong> • <span class="font-mono text-emerald-700 font-bold">v2.0.0</span></span>
+      <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between gap-2 text-center sm:text-left">
+        <span><strong class="text-slate-800">Prof Qr Code</strong> • <span class="font-mono text-emerald-700 font-bold">v2.1.0</span></span>
         <span>Prof. Eduardo Oliveira — fase de testes</span>
       </div>
     </footer>
   </div>
-
-  <!-- ============================================================
-       JAVASCRIPT v2.0.0
-       - Câmera: OMR real com detecção de bolinhas + perspectiva
-       - Detecção contínua de QR
-       - Overlay de feedback visual
-       - Lanterna, trocar câmera, auto-foco
-       ============================================================ -->
   <script>
   (function () {
     'use strict';
@@ -577,11 +798,14 @@
     // CONSTANTES
     // ============================================================
     const APP_NAME = 'Prof Qr Code';
-    const APP_VERSION = 'v2.0.0';
+    const APP_VERSION = 'v2.1.0';
     const APP_CREDITS = 'Elaborado por: Professor Eduardo Oliveira, em fase de testes.';
     const FOOTER_SIGNATURE = `${APP_NAME} (${APP_VERSION}) — ${APP_CREDITS}`;
     const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E'];
     const STORAGE_KEY = 'profqrcode:activities:v2';
+    const USER_KEY = 'profqrcode:user:v2';
+    const SESSION_KEY = 'profqrcode:session:v2';
+    const RESET_KEY = 'profqrcode:reset:v2';
 
     // ============================================================
     // ESTADO
@@ -604,100 +828,189 @@
       continuousScanActive: false,
       lastDetectedQR: '',
       lastFrameAnalysis: null,
-      activities: []
+      activities: [],
+      isEmbedded: false
     };
 
     // ============================================================
-    // PERSISTÊNCIA
+    // AUTH PROVIDER (Opção C — abstração para migrar p/ Supabase)
+    // ============================================================
+    const AuthProvider = {
+      _hash: async function (password, saltHex) {
+        const enc = new TextEncoder();
+        const salt = saltHex ? hexToBytes(saltHex) : crypto.getRandomValues(new Uint8Array(16));
+        const key = await crypto.subtle.importKey('raw', enc.encode(password), { name: 'PBKDF2' }, false, ['deriveBits']);
+        const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' }, key, 256);
+        return { hash: bytesToHex(new Uint8Array(bits)), salt: bytesToHex(salt) };
+      },
+
+      register: async function (profile, password) {
+        const users = this._loadUsers();
+        if (users.find(u => u.email.toLowerCase() === profile.email.toLowerCase())) {
+          throw new Error('E-mail já cadastrado.');
+        }
+        validatePassword(password);
+        const { hash, salt } = await this._hash(password);
+        const user = { ...profile, passwordHash: hash, passwordSalt: salt, createdAt: new Date().toISOString() };
+        users.push(user);
+        localStorage.setItem(USER_KEY, JSON.stringify(users));
+        return user;
+      },
+
+      login: async function (email, password) {
+        const users = this._loadUsers();
+        const u = users.find(x => x.email.toLowerCase() === email.toLowerCase());
+        if (!u) throw new Error('E-mail ou senha inválidos.');
+        const { hash } = await this._hash(password, u.passwordSalt);
+        if (hash !== u.passwordHash) throw new Error('E-mail ou senha inválidos.');
+        return u;
+      },
+
+      changePassword: async function (email, currentPwd, newPwd) {
+        const users = this._loadUsers();
+        const idx = users.findIndex(u => u.email.toLowerCase() === email.toLowerCase());
+        if (idx < 0) throw new Error('Usuário não encontrado.');
+        const u = users[idx];
+        const { hash: curHash } = await this._hash(currentPwd, u.passwordSalt);
+        if (curHash !== u.passwordHash) throw new Error('Senha atual incorreta.');
+        validatePassword(newPwd);
+        const { hash, salt } = await this._hash(newPwd);
+        users[idx] = { ...u, passwordHash: hash, passwordSalt: salt };
+        localStorage.setItem(USER_KEY, JSON.stringify(users));
+      },
+
+      updateProfile: function (email, profileData) {
+        const users = this._loadUsers();
+        const idx = users.findIndex(u => u.email.toLowerCase() === email.toLowerCase());
+        if (idx < 0) throw new Error('Usuário não encontrado.');
+        users[idx] = { ...users[idx], ...profileData, email: users[idx].email };
+        localStorage.setItem(USER_KEY, JSON.stringify(users));
+        return users[idx];
+      },
+
+      createResetToken: function (email) {
+        const users = this._loadUsers();
+        const u = users.find(x => x.email.toLowerCase() === email.toLowerCase());
+        if (!u) throw new Error('E-mail não cadastrado.');
+        const token = bytesToHex(crypto.getRandomValues(new Uint8Array(4)));
+        const resets = this._loadResets();
+        resets[email.toLowerCase()] = { token, expiresAt: Date.now() + 15 * 60 * 1000 };
+        localStorage.setItem(RESET_KEY, JSON.stringify(resets));
+        return token;
+      },
+
+      resetPassword: async function (email, token, newPwd) {
+        const resets = this._loadResets();
+        const rec = resets[email.toLowerCase()];
+        if (!rec || rec.token !== token || rec.expiresAt < Date.now()) throw new Error('Token inválido ou expirado.');
+        const users = this._loadUsers();
+        const idx = users.findIndex(u => u.email.toLowerCase() === email.toLowerCase());
+        if (idx < 0) throw new Error('Usuário não encontrado.');
+        validatePassword(newPwd);
+        const { hash, salt } = await this._hash(newPwd);
+        users[idx] = { ...users[idx], passwordHash: hash, passwordSalt: salt };
+        localStorage.setItem(USER_KEY, JSON.stringify(users));
+        delete resets[email.toLowerCase()];
+        localStorage.setItem(RESET_KEY, JSON.stringify(resets));
+      },
+
+      createSession: function (user) {
+        const session = { email: user.email, expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000 };
+        localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+      },
+
+      getSession: function () {
+        try {
+          const raw = localStorage.getItem(SESSION_KEY);
+          if (!raw) return null;
+          const s = JSON.parse(raw);
+          if (s.expiresAt < Date.now()) { localStorage.removeItem(SESSION_KEY); return null; }
+          return s;
+        } catch (e) { return null; }
+      },
+
+      clearSession: function () { localStorage.removeItem(SESSION_KEY); },
+
+      _loadUsers: function () { try { return JSON.parse(localStorage.getItem(USER_KEY) || '[]'); } catch (e) { return []; } },
+      _loadResets: function () { try { return JSON.parse(localStorage.getItem(RESET_KEY) || '{}'); } catch (e) { return {}; } }
+    };
+
+    // helpers cripto
+    function bytesToHex(bytes) { return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join(''); }
+    function hexToBytes(hex) { const arr = new Uint8Array(hex.length / 2); for (let i = 0; i < arr.length; i++) arr[i] = parseInt(hex.substr(i * 2, 2), 16); return arr; }
+    function validatePassword(pwd) {
+      if (pwd.length < 8) throw new Error('Senha deve ter ao menos 8 caracteres.');
+      if (!/[A-Z]/.test(pwd)) throw new Error('Senha deve ter ao menos 1 letra maiúscula.');
+      if (!/[0-9]/.test(pwd)) throw new Error('Senha deve ter ao menos 1 número.');
+    }
+
+    // ============================================================
+    // PERSISTÊNCIA DE ATIVIDADES
     // ============================================================
     function persistState() {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.activities)); } catch (e) {}
     }
     function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) { const p = JSON.parse(raw); if (Array.isArray(p) && p.length) return p; }
-      } catch (e) {}
+      try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) { const p = JSON.parse(raw); if (Array.isArray(p) && p.length) return p; } } catch (e) {}
       return null;
     }
 
     // ============================================================
     // UTILITÁRIOS
     // ============================================================
-    function escapeHTML(s) {
-      return String(s == null ? '' : s)
-        .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
-        .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
-    }
-    function sanitizeFileName(n) {
-      return String(n || 'arquivo')
-        .normalize('NFD').replace(/[\u0300-\u036f]/g,'')
-        .replace(/[^a-zA-Z0-9_-]+/g,'_').replace(/^_+|_+$/g,'').toLowerCase().slice(0,60) || 'arquivo';
-    }
-    function formatDateBR(iso) {
-      if (!iso) return '--/--/----';
-      const p = String(iso).split('-');
-      return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso;
-    }
-    function refreshIcons() {
-      if (window.lucide && typeof window.lucide.createIcons === 'function') {
-        try { window.lucide.createIcons(); } catch(e) {}
-      }
-    }
+    function escapeHTML(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+    function sanitizeFileName(n) { return String(n || 'arquivo').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9_-]+/g,'_').replace(/^_+|_+$/g,'').toLowerCase().slice(0,60) || 'arquivo'; }
+    function formatDateBR(iso) { if (!iso) return '--/--/----'; const p = String(iso).split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso; }
+    function refreshIcons() { if (window.lucide && typeof window.lucide.createIcons === 'function') { try { window.lucide.createIcons(); } catch(e) {} } }
     function showToast(msg, type) {
-      const c = document.getElementById('toast-container');
-      if (!c) return;
+      const c = document.getElementById('toast-container'); if (!c) return;
       const map = { success:'bg-emerald-700 text-white', error:'bg-red-700 text-white', warning:'bg-amber-600 text-white', info:'bg-navy-900 text-white' };
       const el = document.createElement('div');
       el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border border-white/10 text-xs sm:text-sm font-medium fade-in ${map[type] || map.info}`;
-      el.textContent = msg;
-      c.appendChild(el);
+      el.textContent = msg; c.appendChild(el);
       setTimeout(() => { el.style.opacity='0'; el.style.transition='opacity .25s'; setTimeout(()=>el.remove(), 260); }, 3200);
     }
     function playBeep(freq) {
       try {
         const Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return;
-        const ctx = new Ctx();
-        const osc = ctx.createOscillator(); const g = ctx.createGain();
+        const ctx = new Ctx(); const osc = ctx.createOscillator(); const g = ctx.createGain();
         osc.type = 'sine'; osc.frequency.value = freq || 880;
         g.gain.value = 0.07; g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.16);
-        osc.connect(g); g.connect(ctx.destination);
-        osc.start(); osc.stop(ctx.currentTime + 0.17);
+        osc.connect(g); g.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + 0.17);
       } catch(e) {}
     }
     function triggerFileDownload(filename, content, mime) {
       try {
         const blob = new Blob([content], { type: mime || 'text/plain;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url; a.download = filename; a.style.display = 'none';
+        const a = document.createElement('a'); a.href = url; a.download = filename; a.style.display = 'none';
         document.body.appendChild(a); a.click(); document.body.removeChild(a);
         setTimeout(() => URL.revokeObjectURL(url), 5000);
       } catch (e) { showToast('Falha ao gerar arquivo.', 'error'); }
     }
+    function maskPhone(input) {
+      let v = input.value.replace(/\D/g, '').slice(0, 11);
+      if (v.length > 6) v = `(${v.slice(0,2)}) ${v.slice(2, v.length-4)}-${v.slice(-4)}`;
+      else if (v.length > 2) v = `(${v.slice(0,2)}) ${v.slice(2)}`;
+      else if (v.length > 0) v = `(${v}`;
+      input.value = v;
+    }
 
     // ============================================================
-    // GRADE / ATIVIDADE
+    // ATIVIDADE ATIVA
     // ============================================================
     function getActiveActivity() {
       if (!state.activities.length) return null;
       let act = state.activities.find(a => a.id === state.activeActivityId);
       if (!act) { act = state.activities[0]; state.activeActivityId = act.id; }
-      if (!act.questionWeights || act.questionWeights.length !== act.questionsCount) {
-        act.questionWeights = Array(act.questionsCount).fill(1);
-      }
+      if (!act.questionWeights || act.questionWeights.length !== act.questionsCount) act.questionWeights = Array(act.questionsCount).fill(1);
       return act;
     }
     function calculateWeightedScore(act, answers) {
       const w = (act.questionWeights && act.questionWeights.length === act.questionsCount) ? act.questionWeights : Array(act.questionsCount).fill(1);
       let tw = 0, ew = 0, hits = 0;
-      for (let i = 0; i < act.questionsCount; i++) {
-        const wi = Number(w[i]) || 1;
-        tw += wi;
-        if (answers[i] && answers[i] === act.officialKey[i]) { hits++; ew += wi; }
-      }
-      const max = act.maxScore || 10;
-      return { score: tw > 0 ? Number(((ew/tw)*max).toFixed(1)) : 0, hits };
+      for (let i = 0; i < act.questionsCount; i++) { const wi = Number(w[i]) || 1; tw += wi; if (answers[i] && answers[i] === act.officialKey[i]) { hits++; ew += wi; } }
+      return { score: tw > 0 ? Number(((ew/tw) * (act.maxScore || 10)).toFixed(1)) : 0, hits };
     }
     function getGradeColorStyle(score) {
       const n = Number(score) || 0;
@@ -707,22 +1020,20 @@
     }
 
     // ============================================================
-    // QR CODE
+    // QR
     // ============================================================
     function createQRDataURL(text, size) {
       try {
         if (typeof window.QRCode === 'undefined') return null;
         const div = document.createElement('div');
         new window.QRCode(div, { text, width:size, height:size, colorDark:'#0f172a', colorLight:'#ffffff', correctLevel: window.QRCode.CorrectLevel.M });
-        const cv = div.querySelector('canvas');
-        return cv ? cv.toDataURL('image/png') : null;
-      } catch(e) { return null; }
+        const cv = div.querySelector('canvas'); return cv ? cv.toDataURL('image/png') : null;
+      } catch (e) { return null; }
     }
     function generateQRHTML(text, size) {
-      const url = createQRDataURL(text, Math.max(96, size*2));
+      const url = createQRDataURL(text, Math.max(96, size * 2));
       if (url) return `<img src="${url}" alt="QR" width="${size}" height="${size}" style="display:block;width:${size}px;height:${size}px;border:1px solid #0f172a;padding:2px;background:#fff;border-radius:3px;" />`;
-      let hash = 2166136261;
-      for (let i = 0; i < text.length; i++) { hash ^= text.charCodeAt(i); hash = Math.imul(hash, 16777619); }
+      let hash = 2166136261; for (let i = 0; i < text.length; i++) { hash ^= text.charCodeAt(i); hash = Math.imul(hash, 16777619); }
       const grid = 17; let rects = '';
       for (let r = 0; r < grid; r++) for (let c = 0; c < grid; c++) {
         const finder = (r<4&&c<4)||(r<4&&c>=grid-4)||(r>=grid-4&&c<4);
@@ -735,64 +1046,242 @@
     }
 
     // ============================================================
-    // IMPRESSÃO NATIVA
+    // PRINT
     // ============================================================
     let printCleanup = null;
     function runDirectPrint(html) {
-      const stage = document.getElementById('print-stage');
-      if (!stage) return;
+      const stage = document.getElementById('print-stage'); if (!stage) return;
       stage.innerHTML = html;
       if (printCleanup) window.removeEventListener('afterprint', printCleanup);
-      printCleanup = function () { stage.innerHTML=''; window.removeEventListener('afterprint', printCleanup); printCleanup = null; };
+      printCleanup = function () { stage.innerHTML = ''; window.removeEventListener('afterprint', printCleanup); printCleanup = null; };
       window.addEventListener('afterprint', printCleanup);
       setTimeout(() => window.print(), 120);
     }
 
     // ============================================================
-    // AUTH / NAV
+    // AUTH FLOW
     // ============================================================
-    function handleLogin(e) {
+    function showRegister() {
+      document.getElementById('view-login').classList.add('hidden');
+      document.getElementById('view-register').classList.remove('hidden');
+      refreshIcons();
+    }
+    function showLogin() {
+      document.getElementById('view-register').classList.add('hidden');
+      document.getElementById('view-login').classList.remove('hidden');
+      refreshIcons();
+    }
+
+    async function handleLogin(e) {
       if (e) e.preventDefault();
       const email = (document.getElementById('login-email').value || '').trim();
       const pass = (document.getElementById('login-password').value || '').trim();
-      if (!email || !pass) {
-        document.getElementById('login-error-msg').textContent = 'Preencha e-mail e senha.';
-        document.getElementById('login-error-alert').classList.remove('hidden');
-        return;
+      const alert = document.getElementById('login-error-alert');
+      const msg = document.getElementById('login-error-msg');
+      try {
+        alert.classList.add('hidden');
+        const user = await AuthProvider.login(email, pass);
+        AuthProvider.createSession(user);
+        enterPortal(user);
+      } catch (err) {
+        msg.textContent = err.message;
+        alert.classList.remove('hidden');
       }
-      document.getElementById('login-error-alert').classList.add('hidden');
-      const name = email.includes('@') ? email.split('@')[0].replace(/[._]/g,' ') : email;
-      enterPortal({ name: name || 'Prof. Eduardo Oliveira', email });
     }
+
+    async function handleRegister(e) {
+      if (e) e.preventDefault();
+      const errEl = document.getElementById('register-error-alert');
+      try {
+        const name = document.getElementById('reg-name').value.trim();
+        const email = document.getElementById('reg-email').value.trim();
+        const phone = document.getElementById('reg-phone').value.trim();
+        const school = document.getElementById('reg-school').value.trim();
+        const subjects = document.getElementById('reg-subjects').value.trim();
+        const contactPref = document.querySelector('input[name="reg-contact-pref"]:checked').value;
+        const pwd = document.getElementById('reg-password').value;
+        const pwd2 = document.getElementById('reg-password-confirm').value;
+        const terms = document.getElementById('reg-terms').checked;
+
+        if (!terms) throw new Error('Você precisa aceitar os termos.');
+        if (pwd !== pwd2) throw new Error('Senhas não conferem.');
+        if (!email.includes('@')) throw new Error('E-mail inválido.');
+
+        const user = await AuthProvider.register({
+          name, email, phone, school, subjects, contactPreference: contactPref, role: 'professor'
+        }, pwd);
+        AuthProvider.createSession(user);
+        showToast(`Conta criada! Bem-vindo(a), ${name}.`, 'success');
+        enterPortal(user);
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+      }
+    }
+
     function quickDemoLogin() {
-      document.getElementById('login-error-alert').classList.add('hidden');
-      enterPortal({ name: 'Prof. Eduardo Oliveira', email: 'prof.eduardo@escola.edu.br' });
+      const demo = { name: 'Prof. Eduardo Oliveira (Demo)', email: 'demo@profqrcode.local', school: 'Escola Demo', role: 'professor', isDemo: true };
+      state.user = demo;
+      enterPortal(demo);
     }
+
     function enterPortal(user) {
       state.user = user;
       document.getElementById('header-user-name').textContent = user.name;
+      const initials = (user.name || '??').split(' ').map(p => p[0]).slice(0,2).join('').toUpperCase();
+      document.getElementById('header-user-avatar').textContent = initials;
       document.getElementById('view-login').classList.add('hidden');
+      document.getElementById('view-register').classList.add('hidden');
       const shell = document.getElementById('app-shell');
       shell.classList.remove('hidden'); shell.classList.add('flex');
       navigateTo('dashboard');
       showToast(`Bem-vindo(a), ${user.name}!`, 'success');
     }
+
     function logout() {
       stopOMRCamera();
+      AuthProvider.clearSession();
       state.user = null;
       document.getElementById('app-shell').classList.add('hidden');
       document.getElementById('app-shell').classList.remove('flex');
       document.getElementById('view-login').classList.remove('hidden');
+      document.getElementById('user-menu').classList.add('hidden');
       refreshIcons();
     }
-    function openForgotModal() { const m = document.getElementById('forgot-modal'); m.classList.remove('hidden'); m.classList.add('flex'); refreshIcons(); }
-    function closeForgotModal() { const m = document.getElementById('forgot-modal'); m.classList.add('hidden'); m.classList.remove('flex'); }
-    function sendResetEmail(e) {
-      if (e) e.preventDefault();
-      const email = document.getElementById('forgot-email').value;
-      closeForgotModal();
-      showToast(`Link enviado para ${email}!`, 'success');
+
+    // ============================================================
+    // PERFIL / SENHA / RESET
+    // ============================================================
+    function openProfileModal() {
+      if (!state.user || state.user.isDemo) { showToast('Faça cadastro real para editar perfil.', 'info'); return; }
+      document.getElementById('profile-name').value = state.user.name || '';
+      document.getElementById('profile-email').value = state.user.email || '';
+      document.getElementById('profile-phone').value = state.user.phone || '';
+      document.getElementById('profile-school').value = state.user.school || '';
+      document.getElementById('profile-subjects').value = state.user.subjects || '';
+      const pref = state.user.contactPreference || 'email';
+      document.querySelectorAll('input[name="profile-contact-pref"]').forEach(r => r.checked = r.value === pref);
+      document.getElementById('profile-modal').classList.remove('hidden');
+      document.getElementById('profile-modal').classList.add('flex');
+      document.getElementById('user-menu').classList.add('hidden');
+      refreshIcons();
     }
+    function closeProfileModal() { const m = document.getElementById('profile-modal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+    function saveProfile(e) {
+      if (e) e.preventDefault();
+      try {
+        const data = {
+          name: document.getElementById('profile-name').value.trim(),
+          phone: document.getElementById('profile-phone').value.trim(),
+          school: document.getElementById('profile-school').value.trim(),
+          subjects: document.getElementById('profile-subjects').value.trim(),
+          contactPreference: document.querySelector('input[name="profile-contact-pref"]:checked').value
+        };
+        const updated = AuthProvider.updateProfile(state.user.email, data);
+        state.user = updated;
+        document.getElementById('header-user-name').textContent = updated.name;
+        document.getElementById('header-user-avatar').textContent = updated.name.split(' ').map(p => p[0]).slice(0,2).join('').toUpperCase();
+        closeProfileModal();
+        showToast('Perfil atualizado!', 'success');
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+
+    function openPasswordModal() {
+      if (!state.user || state.user.isDemo) { showToast('Faça cadastro real para alterar senha.', 'info'); return; }
+      document.getElementById('password-modal').classList.remove('hidden');
+      document.getElementById('password-modal').classList.add('flex');
+      document.getElementById('user-menu').classList.add('hidden');
+      refreshIcons();
+    }
+    function closePasswordModal() { const m = document.getElementById('password-modal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+    async function changePassword(e) {
+      if (e) e.preventDefault();
+      try {
+        const cur = document.getElementById('pwd-current').value;
+        const nw = document.getElementById('pwd-new').value;
+        const cf = document.getElementById('pwd-confirm').value;
+        if (nw !== cf) throw new Error('Senhas não conferem.');
+        await AuthProvider.changePassword(state.user.email, cur, nw);
+        closePasswordModal();
+        document.getElementById('pwd-current').value = '';
+        document.getElementById('pwd-new').value = '';
+        document.getElementById('pwd-confirm').value = '';
+        showToast('Senha alterada!', 'success');
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+
+    function openForgotModal() {
+      document.getElementById('forgot-step-1').classList.remove('hidden');
+      document.getElementById('forgot-step-2').classList.add('hidden');
+      document.getElementById('forgot-modal').classList.remove('hidden');
+      document.getElementById('forgot-modal').classList.add('flex');
+      refreshIcons();
+    }
+    function closeForgotModal() { const m = document.getElementById('forgot-modal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+    function requestPasswordReset(e) {
+      if (e) e.preventDefault();
+      try {
+        const email = document.getElementById('forgot-email').value.trim();
+        const token = AuthProvider.createResetToken(email);
+        document.getElementById('forgot-token-display').textContent = token;
+        document.getElementById('reset-token-input').value = '';
+        document.getElementById('reset-new-password').value = '';
+        document.getElementById('forgot-step-1').classList.add('hidden');
+        document.getElementById('forgot-step-2').classList.remove('hidden');
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+    async function confirmPasswordReset(e) {
+      if (e) e.preventDefault();
+      try {
+        const email = document.getElementById('forgot-email').value.trim();
+        const token = document.getElementById('reset-token-input').value.trim();
+        const nw = document.getElementById('reset-new-password').value;
+        await AuthProvider.resetPassword(email, token, nw);
+        closeForgotModal();
+        showToast('Senha redefinida! Faça login.', 'success');
+      } catch (err) { showToast(err.message, 'error'); }
+    }
+
+    // ============================================================
+    // MENU USUÁRIO / NAV MOBILE
+    // ============================================================
+    function toggleUserMenu() {
+      const m = document.getElementById('user-menu');
+      m.classList.toggle('hidden');
+    }
+    function toggleMobileNav() {
+      const n = document.getElementById('nav-modules');
+      if (n) n.classList.toggle('open');
+    }
+    function openInNewTab() { try { window.open(location.href, '_blank', 'noopener'); } catch(e) { showToast('Bloqueado pelo navegador.', 'warning'); } }
+
+    // ============================================================
+    // ENV / EMBED DETECTION
+    // ============================================================
+    function checkEnvironment() {
+      state.isEmbedded = window.self !== window.top;
+      if (state.isEmbedded) document.body.classList.add('is-embedded');
+
+      const warn = document.getElementById('env-warning');
+      const embedWarn = document.getElementById('omr-embed-warning');
+
+      const isHttps = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+      const isInAppBrowser = /FBAN|FBAV|Instagram|Line|Twitter|TikTok|WhatsApp/i.test(navigator.userAgent);
+
+      if (!isHttps) {
+        warn.classList.remove('hidden');
+        warn.innerHTML = '⚠️ <strong>HTTP detectado.</strong> A câmera só funciona em HTTPS ou localhost. Publique no GitHub Pages.';
+      } else if (isInAppBrowser) {
+        warn.classList.remove('hidden');
+        warn.innerHTML = '⚠️ <strong>Navegador in-app detectado.</strong> Abra no Chrome/Safari para usar a câmera.';
+      }
+
+      if (state.isEmbedded && embedWarn) embedWarn.classList.remove('hidden');
+    }
+
+    // ============================================================
+    // NAVEGAÇÃO
+    // ============================================================
     function navigateTo(view) {
       if (state.currentView === 'omr' && view !== 'omr') stopOMRCamera();
       state.currentView = view;
@@ -802,6 +1291,8 @@
         if (el) el.classList.toggle('hidden', sec !== view);
         if (pill) pill.classList.toggle('active', sec === view);
       });
+      document.getElementById('user-menu').classList.add('hidden');
+      document.getElementById('nav-modules').classList.remove('open');
       if (view === 'dashboard') renderDashboard();
       if (view === 'create') initCreateModule();
       if (view === 'prepare') renderPrepareModule();
@@ -810,7 +1301,6 @@
       refreshIcons();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
-
     // ============================================================
     // DASHBOARD
     // ============================================================
@@ -830,6 +1320,7 @@
       classSel.value = classes.includes(curC) ? curC : '';
       subjectSel.value = subjects.includes(curD) ? curD : '';
     }
+
     function resetDashboardFilters() {
       document.getElementById('filter-search').value = '';
       document.getElementById('filter-school').value = '';
@@ -837,6 +1328,7 @@
       document.getElementById('filter-subject').value = '';
       renderDashboard();
     }
+
     function renderDashboard() {
       populateFilters();
       let evaluated = 0, sum = 0;
@@ -882,23 +1374,24 @@
             </div>
           </div>
           <div class="pt-3 border-t border-slate-100 grid grid-cols-5 gap-1.5">
-            <button onclick="openActivityEdit('${act.id}')" class="py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700"><i data-lucide="edit-3" class="w-3.5 h-3.5 mx-auto"></i></button>
-            <button onclick="openActivityPrepare('${act.id}')" class="py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800"><i data-lucide="printer" class="w-3.5 h-3.5 mx-auto"></i></button>
-            <button onclick="openActivityOMR('${act.id}')" class="py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800"><i data-lucide="camera" class="w-3.5 h-3.5 mx-auto"></i></button>
-            <button onclick="openActivityStats('${act.id}')" class="py-2 rounded-xl bg-navy-50 hover:bg-navy-100 text-navy-800"><i data-lucide="bar-chart-3" class="w-3.5 h-3.5 mx-auto"></i></button>
-            <button onclick="openDeleteModal('${act.id}')" class="py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700"><i data-lucide="trash-2" class="w-3.5 h-3.5 mx-auto"></i></button>
+            <button onclick="openActivityEdit('${act.id}')" class="py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700" title="Gabarito"><i data-lucide="edit-3" class="w-3.5 h-3.5 mx-auto"></i></button>
+            <button onclick="openActivityPrepare('${act.id}')" class="py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800" title="Imprimir"><i data-lucide="printer" class="w-3.5 h-3.5 mx-auto"></i></button>
+            <button onclick="openActivityOMR('${act.id}')" class="py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800" title="OMR"><i data-lucide="camera" class="w-3.5 h-3.5 mx-auto"></i></button>
+            <button onclick="openActivityStats('${act.id}')" class="py-2 rounded-xl bg-navy-50 hover:bg-navy-100 text-navy-800" title="Relatórios"><i data-lucide="bar-chart-3" class="w-3.5 h-3.5 mx-auto"></i></button>
+            <button onclick="openDeleteModal('${act.id}')" class="py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700" title="Excluir"><i data-lucide="trash-2" class="w-3.5 h-3.5 mx-auto"></i></button>
           </div>
         </div>`;
       }).join('');
       refreshIcons();
     }
+
     function openActivityEdit(id) { state.activeActivityId = id; navigateTo('create'); }
     function openActivityPrepare(id) { state.activeActivityId = id; navigateTo('prepare'); }
     function openActivityOMR(id) { state.activeActivityId = id; navigateTo('omr'); }
     function openActivityStats(id) { state.activeActivityId = id; navigateTo('reports'); }
 
     // ============================================================
-    // M3
+    // M3 — CADASTRO
     // ============================================================
     let draftKey = [];
     let draftWeights = [];
@@ -920,6 +1413,7 @@
       persistState();
       navigateTo('create');
     }
+
     function initCreateModule() {
       const act = getActiveActivity(); if (!act) return;
       document.getElementById('form-school').value = act.school;
@@ -935,6 +1429,7 @@
       draftWeights = [...(act.questionWeights || Array(act.questionsCount).fill(1))];
       updateFormConfig();
     }
+
     function updateFormConfig() {
       let q = parseInt(document.getElementById('form-questions').value, 10) || 10;
       q = Math.min(50, Math.max(5, q));
@@ -948,6 +1443,7 @@
       if (draftWeights.length > q) draftWeights = draftWeights.slice(0, q);
       renderOfficialKeyGrid(); updateLivePreview();
     }
+
     function renderOfficialKeyGrid() {
       const q = parseInt(document.getElementById('form-questions').value, 10) || 10;
       const opt = parseInt(document.getElementById('form-options').value, 10) || 5;
@@ -967,6 +1463,7 @@
       }
       document.getElementById('official-key-grid').innerHTML = html;
     }
+
     function selectOfficialKey(i, l) { draftKey[i] = l; renderOfficialKeyGrid(); updateLivePreview(); }
     function updateWeight(i, v) { const n = parseFloat(v); draftWeights[i] = (!isNaN(n) && n > 0) ? n : 1; }
     function clearOfficialKey() { draftKey = draftKey.map(() => ''); renderOfficialKeyGrid(); updateLivePreview(); showToast('Gabarito limpo.', 'info'); }
@@ -977,6 +1474,7 @@
       renderOfficialKeyGrid(); updateLivePreview();
       showToast('Gabarito preenchido.', 'success');
     }
+
     function updateLivePreview() {
       const school = document.getElementById('form-school').value || 'Escola';
       const subject = document.getElementById('form-subject').value || 'Disciplina';
@@ -1013,6 +1511,7 @@
         <div style="display:flex;gap:4px">${colsHTML}</div>
         <div style="margin-top:6px;font-size:8px;color:#64748b;text-align:center">Prévia (${q}q, ${opt} alt., ${cols} col.)</div>`;
     }
+
     function persistActivityFromForm() {
       const act = getActiveActivity();
       act.school = document.getElementById('form-school').value.trim() || 'Escola';
@@ -1037,13 +1536,14 @@
     }
 
     // ============================================================
-    // M4
+    // M4 — PREPARAÇÃO
     // ============================================================
     function downloadTemplateCSV() {
       const csv = ['N.°;Situação;Nome','01;Ativo;Ana Beatriz Souza','02;Ativo;Bruno Henrique Lima','03;Ativo;Camila Rodrigues Alves'].join('\n');
       triggerFileDownload('modelo_lista_alunos_prof_qrcode.csv', '\uFEFF'+csv, 'text/csv;charset=utf-8;');
       showToast('Modelo baixado!', 'success');
     }
+
     function handleImportCSV(e) {
       const file = e.target.files && e.target.files[0]; if (!file) return;
       const reader = new FileReader();
@@ -1070,6 +1570,7 @@
       reader.readAsText(file, 'UTF-8');
       e.target.value = '';
     }
+
     function loadSampleStudents() {
       const names = ['Ana Beatriz Souza','Bruno Henrique Lima','Camila Rodrigues Alves','Daniel Oliveira Santos','Eduarda Fernandes Costa','Felipe Martins Rocha','Gabriela Dias Pereira','Heitor Carvalho Mendes','Isabela Teixeira Moura','João Pedro Araújo','Larissa Azevedo Nunes','Lucas Gabriel Ribeiro'];
       const act = getActiveActivity();
@@ -1077,6 +1578,7 @@
       persistState(); renderPrepareModule();
       showToast('12 alunos carregados!', 'success');
     }
+
     function addManualStudent(e) {
       if (e) e.preventDefault();
       const nameInput = document.getElementById('manual-student-name');
@@ -1088,12 +1590,14 @@
       persistState(); renderPrepareModule();
       showToast('Aluno adicionado!', 'success');
     }
+
     function removeStudentFromActivity(id) {
       const act = getActiveActivity();
       act.students = act.students.filter(s => s.id !== id);
       persistState(); renderPrepareModule();
       showToast('Aluno removido.', 'info');
     }
+
     function setPreparePreviewTab(tab) {
       state.prepareTab = tab;
       document.getElementById('btn-mode-sheets').className = tab==='sheets' ? 'px-3 py-2 rounded-lg text-xs font-semibold bg-white text-navy-900 shadow-sm' : 'px-3 py-2 rounded-lg text-xs font-semibold text-slate-600';
@@ -1102,6 +1606,7 @@
       renderPreparePreviewArea();
     }
     function setPackingMode(mode) { state.packingMode = mode; renderPreparePreviewArea(); }
+
     function calculateOptimalPerSheet(act) {
       if (state.packingMode !== 'auto') return parseInt(state.packingMode, 10) || 2;
       const rowsPerCol = Math.ceil(act.questionsCount / act.columnsCount);
@@ -1109,6 +1614,7 @@
       if (rowsPerCol <= 16 && act.columnsCount <= 4) return 2;
       return 1;
     }
+
     function renderPrepareModule() {
       const act = getActiveActivity(); if (!act) return;
       document.getElementById('prepare-subtitle').textContent = `${act.title} • ${act.className}`;
@@ -1122,11 +1628,12 @@
             <span class="font-semibold text-slate-800 truncate">${escapeHTML(st.name)}</span>
             <span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] ${st.status==='Ativo'?'bg-emerald-50 text-emerald-700':'bg-amber-50 text-amber-700'}">${escapeHTML(st.status)}</span>
           </div>
-          <button onclick="removeStudentFromActivity('${st.id}')" class="text-slate-400 hover:text-red-600 p-1"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+          <button onclick="removeStudentFromActivity('${st.id}')" class="text-slate-400 hover:text-red-600 p-1 shrink-0" aria-label="Remover"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
         </div>`).join('');
       renderPreparePreviewArea();
       refreshIcons();
     }
+
     function buildSingleStudentCardHTML(act, student, idx, perSheet) {
       const valid = OPTION_LETTERS.slice(0, act.optionsCount);
       const cols = act.columnsCount;
@@ -1173,6 +1680,7 @@
         </div>
       </div>`;
     }
+
     function buildPackedSheetsHTML(act) {
       const students = act.students.length ? act.students : [{ id:'demo', number:'01', status:'Ativo', name:'Aluno Modelo' }];
       const perSheet = calculateOptimalPerSheet(act);
@@ -1195,6 +1703,7 @@
       }
       return out;
     }
+
     function buildRosterHTML(act) {
       const rows = act.students.map((st, idx) => `
         <tr style="background:${idx%2===1?'#f8fafc':'#fff'};border-bottom:1px solid #cbd5e1;break-inside:avoid">
@@ -1221,12 +1730,14 @@
         <div style="margin-top:12px;padding-top:8px;border-top:1px solid #cbd5e1;font-size:9px;color:#475569">${escapeHTML(FOOTER_SIGNATURE)}</div>
       </div>`;
     }
+
     function renderPreparePreviewArea() {
       const act = getActiveActivity(); const area = document.getElementById('printable-area');
       if (!act || !area) return;
       area.innerHTML = state.prepareTab === 'roster' ? buildRosterHTML(act) : buildPackedSheetsHTML(act);
       refreshIcons();
     }
+
     function savePrepareCSV() {
       const act = getActiveActivity(); if (!act) return;
       let csv = '\uFEFFN.°;Nome;Situação\n';
@@ -1234,6 +1745,7 @@
       triggerFileDownload(`lista_${sanitizeFileName(act.title)}.csv`, csv, 'text/csv;charset=utf-8;');
       showToast('CSV baixado!', 'success');
     }
+
     function savePreparePDF() {
       const act = getActiveActivity(); if (!act) return;
       const { jsPDF } = window.jspdf;
@@ -1260,6 +1772,7 @@
       doc.save(`gabaritos_${sanitizeFileName(act.title)}.pdf`);
       showToast('PDF baixado!', 'success');
     }
+
     function addPdfFooter(doc) {
       const pageH = doc.internal.pageSize.getHeight();
       doc.setFont('helvetica','italic'); doc.setFontSize(7.5); doc.setTextColor(120,120,120);
@@ -1293,21 +1806,8 @@
     }
 
     // ============================================================
+    // M5 — OMR (CÂMERA CORRIGIDA v2.1.0)
     // ============================================================
-    // M5 — OMR REAL (REESCRITO)
-    // ============================================================
-    // ============================================================
-
-    // Detecção de QR + bolinhas com correção de perspectiva.
-    // Pipeline:
-    //   1. getImageData → escala de cinza
-    //   2. jsQR para achar QR (se houver)
-    //   3. Localizar 4 marcas fiduciais (cantos pretos da folha)
-    //   4. Homografia 4-pontos → retificar imagem
-    //   5. Binarizar por threshold adaptativo
-    //   6. Projetar grid de bolinhas nas posições conhecidas
-    //   7. Medir % de preenchimento de cada bolinha
-
     function renderOMRModule() {
       const act = getActiveActivity(); if (!act) return;
       const sel = document.getElementById('omr-student-select');
@@ -1318,6 +1818,7 @@
       renderOMRReview();
       refreshIcons();
     }
+
     function updateOMRProgress() {
       const act = getActiveActivity(); if (!act) return;
       const corrected = act.students.filter(s => s.corrected).length;
@@ -1325,6 +1826,7 @@
       document.getElementById('omr-progress-text').textContent = `${corrected} de ${total}`;
       document.getElementById('omr-progress-bar').style.width = total ? `${Math.round(corrected/total*100)}%` : '0%';
     }
+
     function selectScanCandidate(id) {
       state.omrStudentId = id;
       const act = getActiveActivity();
@@ -1333,6 +1835,7 @@
       state.omrAnomalies = [];
       renderOMRReview();
     }
+
     function renderOMRReview() {
       const act = getActiveActivity();
       const st = act.students.find(s => s.id === state.omrStudentId);
@@ -1346,7 +1849,7 @@
         const sel = state.omrDraftAnswers[i];
         const isAnomaly = state.omrAnomalies.includes(i);
         const btns = valid.map(l => `<button onclick="pickOMRAnswer(${i},'${l}')" class="w-7 h-7 rounded-full text-xs font-bold border ${sel===l?'bg-emerald-600 text-white border-emerald-600':'bg-white text-slate-700 border-slate-300 hover:border-emerald-500'}">${l}</button>`).join('');
-        const clear = `<button onclick="pickOMRAnswer(${i}, null)" class="w-7 h-7 rounded-full text-xs font-bold border border-slate-300 text-slate-400 hover:text-red-600">×</button>`;
+        const clear = `<button onclick="pickOMRAnswer(${i}, null)" class="w-7 h-7 rounded-full text-xs font-bold border border-slate-300 text-slate-400 hover:text-red-600" aria-label="Limpar">×</button>`;
         html += `<div class="flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-xl border ${isAnomaly?'border-amber-400 bg-amber-50':'border-slate-200 bg-slate-50/70'}">
           <span class="font-mono text-xs font-bold text-slate-700">Q${String(i+1).padStart(2,'0')}</span>
           <div class="flex gap-1">${btns}${clear}</div>
@@ -1365,11 +1868,13 @@
         document.getElementById('omr-anomaly-details').textContent = `Questões: ${state.omrAnomalies.map(i => 'Q'+(i+1)).join(', ')}`;
       } else banner.classList.add('hidden');
     }
+
     function pickOMRAnswer(i, letter) {
       state.omrDraftAnswers[i] = letter;
       state.omrAnomalies = state.omrAnomalies.filter(x => x !== i);
       renderOMRReview();
     }
+
     function saveCurrentStudentScan() {
       const act = getActiveActivity();
       const st = act.students.find(s => s.id === state.omrStudentId);
@@ -1384,6 +1889,7 @@
       updateOMRProgress();
       renderOMRReview();
     }
+
     function nextStudentScan() {
       const act = getActiveActivity();
       const idx = act.students.findIndex(s => s.id === state.omrStudentId);
@@ -1393,30 +1899,54 @@
       } else showToast('Último aluno.', 'info');
     }
 
-    // ---------- CÂMERA ----------
+    // ---------- CÂMERA — CORREÇÃO v2.1.0 ----------
     async function toggleOMRCamera() {
       if (state.cameraStream) { stopOMRCamera(); return; }
       await startOMRCamera();
     }
+
     async function startOMRCamera() {
+      // 1) Verificação de ambiente
       if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
-        showToast('Câmera exige HTTPS ou localhost. Publique no GitHub Pages.', 'warning');
+        showToast('Câmera exige HTTPS ou localhost.', 'warning');
         return;
+      }
+      if (state.isEmbedded) {
+        showToast('Em iframe a câmera pode estar bloqueada. Se falhar, use "Abrir em nova aba".', 'info');
       }
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        showToast('Câmera não suportada. Use upload de foto.', 'error');
+        showToast('Câmera não suportada. Use Enviar Foto.', 'error');
         return;
       }
+
+      // 2) Fallback em cascata de constraints
+      const constraintsList = [
+        { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false },
+        { video: { facingMode: 'environment' }, audio: false },
+        { video: { facingMode: 'user' }, audio: false },
+        { video: true, audio: false }
+      ];
+
+      let stream = null;
+      let lastErr = null;
+      for (const constraints of constraintsList) {
+        try {
+          stream = await navigator.mediaDevices.getUserMedia(constraints);
+          if (stream) break;
+        } catch (err) {
+          lastErr = err;
+          // Se foi negado explicitamente, não adianta continuar
+          if (err.name === 'NotAllowedError' || err.name === 'SecurityError') break;
+        }
+      }
+
+      if (!stream) {
+        handleCameraError(lastErr);
+        return;
+      }
+
+      // 3) Sucesso: anexar ao vídeo e tocar IMEDIATAMENTE (dentro do gesto)
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: {
-            facingMode: state.cameraFacingMode,
-            width: { ideal: 1920 },
-            height: { ideal: 1080 },
-            focusMode: 'continuous'
-          },
-          audio: false
-        });
         state.cameraStream = stream;
         state.cameraTrack = stream.getVideoTracks()[0];
         state.cameraCapabilities = state.cameraTrack.getCapabilities ? state.cameraTrack.getCapabilities() : {};
@@ -1429,30 +1959,46 @@
         document.getElementById('omr-camera-dot').style.background = '#10b981';
         document.getElementById('omr-camera-status-text').textContent = 'Câmera ativa';
         document.getElementById('btn-toggle-camera-label').textContent = 'Desligar Câmera';
+
         const sw = document.getElementById('btn-switch-camera');
         sw.classList.remove('hidden'); sw.classList.add('flex');
         if (state.cameraCapabilities.torch) {
           const t = document.getElementById('btn-torch');
           t.classList.remove('hidden'); t.classList.add('flex');
         }
-        await video.play();
 
-        // Auto-foco contínuo se disponível
-        if (state.cameraCapabilities.focusMode && state.cameraCapabilities.focusMode.includes('continuous')) {
-          try { await state.cameraTrack.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch(e) {}
-        }
+        // play() sem await para não perder o gesto do usuário
+        const playPromise = video.play();
+        if (playPromise && playPromise.catch) playPromise.catch(e => console.warn('video.play:', e));
 
-        // Detecção contínua de QR (loop leve ~6 fps)
+        // 4) Auto-foco contínuo (best-effort, isolado)
+        try {
+          const caps = state.cameraCapabilities;
+          if (caps.focusMode && Array.isArray(caps.focusMode) && caps.focusMode.includes('continuous')) {
+            await state.cameraTrack.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
+          }
+        } catch (e) { /* silencioso */ }
+
         startContinuousScan();
       } catch (err) {
-        console.error(err);
-        let msg = 'Falha ao acessar câmera.';
-        if (err.name === 'NotAllowedError') msg = 'Permissão negada.';
-        else if (err.name === 'NotFoundError') msg = 'Nenhuma câmera encontrada.';
-        else if (err.name === 'NotReadableError') msg = 'Câmera em uso.';
-        showToast(msg, 'error');
+        handleCameraError(err);
       }
     }
+
+    function handleCameraError(err) {
+      console.error('[Camera Error]', err);
+      let msg = 'Falha ao acessar câmera.';
+      const name = err && err.name;
+      if (name === 'NotAllowedError') msg = 'Permissão negada. Verifique o cadeado na barra de endereço.';
+      else if (name === 'NotFoundError') msg = 'Nenhuma câmera encontrada.';
+      else if (name === 'NotReadableError') msg = 'Câmera em uso por outro app.';
+      else if (name === 'OverconstrainedError') msg = 'Configuração de câmera não suportada.';
+      else if (name === 'SecurityError') msg = 'Bloqueado por segurança (iframe/HTTP?).';
+      else if (name === 'NotSupportedError') msg = 'Navegador não suporta câmera.';
+      showToast(msg + ' Use Enviar Foto como alternativa.', 'error');
+      stopOMRCamera();
+    }
+
     function stopOMRCamera() {
       state.continuousScanActive = false;
       if (state.cameraStream) { state.cameraStream.getTracks().forEach(t => t.stop()); state.cameraStream = null; state.cameraTrack = null; }
@@ -1465,11 +2011,13 @@
       const t = document.getElementById('btn-torch'); if (t) { t.classList.add('hidden'); t.classList.remove('flex'); }
       clearOverlay();
     }
+
     async function switchOMRCamera() {
       state.cameraFacingMode = state.cameraFacingMode === 'environment' ? 'user' : 'environment';
       stopOMRCamera();
       await startOMRCamera();
     }
+
     async function toggleTorch() {
       if (!state.cameraTrack || !state.cameraCapabilities || !state.cameraCapabilities.torch) return;
       try {
@@ -1486,17 +2034,14 @@
       let lastTime = 0;
       const loop = (ts) => {
         if (!state.continuousScanActive) return;
-        if (ts - lastTime > 160) {
-          lastTime = ts;
-          tryContinuousQRDetect();
-        }
+        if (ts - lastTime > 160) { lastTime = ts; tryContinuousQRDetect(); }
         scanLoopId = requestAnimationFrame(loop);
       };
       scanLoopId = requestAnimationFrame(loop);
     }
+
     function tryContinuousQRDetect() {
       const video = document.getElementById('omr-video');
-      const canvas = document.getElementById('omr-overlay-canvas');
       if (!video || !video.videoWidth || !state.cameraStream) return;
       const tmp = document.createElement('canvas');
       const maxW = 480;
@@ -1516,11 +2061,11 @@
       }
     }
 
-    // ---------- CAPTURA E ANÁLISE OMR ----------
+    // ---------- CAPTURA + OMR ----------
     function captureAndProcessOMRFrame() {
       const video = document.getElementById('omr-video');
       const canvas = document.getElementById('omr-capture-canvas');
-      if (!video || (!state.cameraStream && video.readyState !== 4)) { showToast('Ative a câmera.', 'warning'); return; }
+      if (!video || (!state.cameraStream && video.readyState !== 4)) { showToast('Ative a câmera ou use Enviar Foto.', 'warning'); return; }
       if (!video.videoWidth) { showToast('Vídeo ainda carregando...', 'info'); return; }
 
       canvas.width = video.videoWidth;
@@ -1537,21 +2082,14 @@
     function handleOMRAnalysis(result, canvas) {
       const frameBadge = document.getElementById('omr-frame-badge');
       const act = getActiveActivity();
-
       if (!result || !result.success) {
         frameBadge.textContent = 'OMR: falhou';
-        showToast(result && result.reason ? result.reason : 'Não consegui analisar a folha.', 'warning');
+        showToast(result && result.reason ? result.reason : 'Não consegui analisar.', 'warning');
         drawOverlay(canvas, null, null, 'Falha na análise');
         return;
       }
-
       frameBadge.textContent = `OMR: ${result.correctedCount}/${result.totalQuestions} lidas`;
-      if (result.qr && result.qr !== state.lastDetectedQR) {
-        state.lastDetectedQR = result.qr;
-        parseAndApplyQR(result.qr);
-      }
-
-      // Compara com a atividade atual
+      if (result.qr && result.qr !== state.lastDetectedQR) { state.lastDetectedQR = result.qr; parseAndApplyQR(result.qr); }
       if (act && result.answers.length === act.questionsCount) {
         state.omrDraftAnswers = result.answers;
         state.omrAnomalies = result.anomalies;
@@ -1565,28 +2103,21 @@
     }
 
     // ---------- CORE OMR ----------
-    // Analisa a folha no canvas. Retorna { success, answers, anomalies, correctedCount, totalQuestions, qr, qrBox, bubblePoints }
     function analyzeSheetOMR(canvas, ctx) {
       const W = canvas.width, H = canvas.height;
       const act = getActiveActivity();
       if (!act) return { success: false, reason: 'Nenhuma atividade.' };
 
-      // 1. QR Code
       const fullImg = ctx.getImageData(0, 0, W, H);
       const qrRes = jsQR(fullImg.data, W, H, { inversionAttempts: 'attemptBoth' });
       const qrText = qrRes ? qrRes.data : null;
       const qrBox = qrRes ? qrRes.location : null;
 
-      // 2. Localizar marcas fiduciais (4 cantos pretos)
       const corners = findFiducialMarks(fullImg, W, H);
       if (!corners) return { success: false, reason: 'Marcas fiduciais não encontradas. Enquadre a folha inteira.', qr: qrText, qrBox };
 
-      // 3. Retificar perspectiva (homografia 4 pontos)
       const rectified = rectificatePerspective(ctx, corners, W, H);
-      const rectW = rectified.width, rectH = rectified.height;
-
-      // 4. Detectar bolinhas em posições conhecidas
-      const detection = detectBubbles(rectified.ctx, rectW, rectH, act);
+      const detection = detectBubbles(rectified.ctx, rectified.width, rectified.height, act);
 
       return {
         success: true,
@@ -1600,33 +2131,22 @@
       };
     }
 
-    // Procura os 4 cantos pretos (marcas fiduciais). Retorna {tl, tr, bl, br} em coords da imagem.
     function findFiducialMarks(imgData, W, H) {
       const data = imgData.data;
       const threshold = 80;
-
-      function isDark(x, y) {
-        const i = (y * W + x) * 4;
-        const r = data[i], g = data[i+1], b = data[i+2];
-        return (r + g + b) / 3 < threshold;
-      }
-
-      // Varre em busca de blobs escuros nos quadrantes
+      function isDark(x, y) { const i = (y * W + x) * 4; return ((data[i] + data[i+1] + data[i+2]) / 3) < threshold; }
       const regions = [
         { name:'tl', x0:0, y0:0, x1:Math.floor(W*0.35), y1:Math.floor(H*0.35) },
         { name:'tr', x0:Math.floor(W*0.65), y0:0, x1:W, y1:Math.floor(H*0.35) },
         { name:'bl', x0:0, y0:Math.floor(H*0.65), x1:Math.floor(W*0.35), y1:H },
         { name:'br', x0:Math.floor(W*0.65), y0:Math.floor(H*0.65), x1:W, y1:H }
       ];
-
       const found = {};
       for (const reg of regions) {
-        let best = null; let bestCount = 0;
-        const step = 2;
-        for (let y = reg.y0; y < reg.y1; y += step) {
-          for (let x = reg.x0; x < reg.x1; x += step) {
+        let best = null, bestCount = 0;
+        for (let y = reg.y0; y < reg.y1; y += 2) {
+          for (let x = reg.x0; x < reg.x1; x += 2) {
             if (!isDark(x, y)) continue;
-            // Dilata em janela local
             let count = 0;
             for (let dy = -6; dy <= 6; dy += 2) for (let dx = -6; dx <= 6; dx += 2) {
               const nx = x+dx, ny = y+dy;
@@ -1635,42 +2155,29 @@
             if (count > bestCount) { bestCount = count; best = { x, y }; }
           }
         }
-        if (best && bestCount > 15) found[reg.name] = best;
-        else return null; // falta uma marca
+        if (best && bestCount > 15) found[reg.name] = best; else return null;
       }
-      return {
-        tl: found.tl, tr: found.tr, bl: found.bl, br: found.br
-      };
+      return { tl: found.tl, tr: found.tr, bl: found.bl, br: found.br };
     }
 
-    // Homografia 4 pontos: mapeia quadrilátero irregular para retângulo WxH
     function rectificatePerspective(srcCtx, corners, W, H) {
       const { tl, tr, bl, br } = corners;
-      // Estima tamanho do retângulo pela distância média
       const wTop = Math.hypot(tr.x - tl.x, tr.y - tl.y);
       const wBot = Math.hypot(br.x - bl.x, br.y - bl.y);
       const hL = Math.hypot(bl.x - tl.x, bl.y - tl.y);
       const hR = Math.hypot(br.x - tr.x, br.y - tr.y);
       const outW = Math.round(Math.max(wTop, wBot));
       const outH = Math.round(Math.max(hL, hR));
-
       const out = document.createElement('canvas');
       out.width = outW; out.height = outH;
       const oCtx = out.getContext('2d');
       const srcImg = srcCtx.getImageData(0, 0, W, H);
       const outImg = oCtx.createImageData(outW, outH);
-
-      // Bilinear por mapeamento inverso (aproximação 2-triângulos)
       const sx = [tl.x, tr.x, br.x, bl.x];
       const sy = [tl.y, tr.y, br.y, bl.y];
-      const dx = [0, outW, outW, 0];
-      const dy = [0, 0, outH, outH];
-
-      // Para cada pixel destino, interpola em coords fonte via bilinear de quadrilátero
       for (let y = 0; y < outH; y++) {
         for (let x = 0; x < outW; x++) {
           const u = x / outW, v = y / outH;
-          // Bilinear inversa
           const fx = (1-v) * ((1-u)*sx[0] + u*sx[1]) + v * ((1-u)*sx[3] + u*sx[2]);
           const fy = (1-v) * ((1-u)*sy[0] + u*sy[1]) + v * ((1-u)*sy[3] + u*sy[2]);
           const ix = Math.round(fx), iy = Math.round(fy);
@@ -1688,66 +2195,39 @@
       return { canvas: out, ctx: oCtx, width: outW, height: outH };
     }
 
-    // Detecta bolinhas na imagem retificada, usando proporções conhecidas do layout.
-    // O layout gerado por buildSingleStudentCardHTML tem 4 marcas fiduciais nos cantos.
-    // Bolinhas ocupam região central, divididas em act.columnsCount colunas e linhas calculadas.
     function detectBubbles(ctx, W, H, act) {
       const img = ctx.getImageData(0, 0, W, H);
       const data = img.data;
       const cols = act.columnsCount;
       const rows = Math.ceil(act.questionsCount / cols);
       const valid = OPTION_LETTERS.slice(0, act.optionsCount);
-
-      // Margem segura (área entre marcas fiduciais)
-      const marginX = W * 0.06;
-      const marginY = H * 0.06;
-      const usableW = W - 2*marginX;
-      const usableH = H - 2*marginY;
-
-      // Cada coluna tem largura usableW/cols. Dentro dela, as bolinhas ficam à direita.
-      const colW = usableW / cols;
-      const rowH = usableH / rows;
-
+      const marginX = W * 0.06, marginY = H * 0.06;
+      const usableW = W - 2*marginX, usableH = H - 2*marginY;
+      const colW = usableW / cols, rowH = usableH / rows;
       const answers = Array(act.questionsCount).fill(null);
       const anomalies = [];
       const points = [];
-
-      const optCount = act.optionsCount;
       const bubbleRadius = Math.min(colW * 0.05, rowH * 0.32);
-
       for (let c = 0; c < cols; c++) {
         for (let r = 0; r < rows; r++) {
-          const qIdx = c * rows + r;
-          if (qIdx >= act.questionsCount) break;
+          const qIdx = c * rows + r; if (qIdx >= act.questionsCount) break;
           const cx0 = marginX + c * colW;
           const cy0 = marginY + r * rowH;
-
-          // Bolinha da alternativa: distribuídas horizontalmente na metade direita da coluna
-          // (mesmo layout do generateQRHTML/card)
           const bubbleAreaX = cx0 + colW * 0.38;
           const bubbleAreaW = colW * 0.55;
-          const bubbleGap = bubbleAreaW / optCount;
+          const bubbleGap = bubbleAreaW / act.optionsCount;
           const cy = cy0 + rowH * 0.5;
-
           let filled = [];
-          for (let oi = 0; oi < optCount; oi++) {
+          for (let oi = 0; oi < act.optionsCount; oi++) {
             const bx = bubbleAreaX + bubbleGap * (oi + 0.5);
             const pct = measureBubbleFill(data, W, H, bx, cy, bubbleRadius);
             const letter = valid[oi];
             points.push({ x: bx, y: cy, letter, qIdx, fill: pct });
             if (pct > 0.40) filled.push({ letter, pct });
           }
-
-          if (filled.length === 0) {
-            answers[qIdx] = null;
-            anomalies.push(qIdx);
-          } else if (filled.length === 1) {
-            answers[qIdx] = filled[0].letter;
-          } else {
-            // Múltiplas bolinhas = rasura
-            answers[qIdx] = filled[0].letter;
-            anomalies.push(qIdx);
-          }
+          if (filled.length === 0) { answers[qIdx] = null; anomalies.push(qIdx); }
+          else if (filled.length === 1) { answers[qIdx] = filled[0].letter; }
+          else { answers[qIdx] = filled[0].letter; anomalies.push(qIdx); }
         }
       }
       return { answers, anomalies, points };
@@ -1770,15 +2250,11 @@
       return total > 0 ? dark / total : 0;
     }
 
-    // Overlay de feedback no canvas visível
     function drawOverlay(canvas, qrBox, bubblePoints, label) {
-      const overlay = document.getElementById('omr-overlay-canvas');
-      if (!overlay) return;
-      overlay.width = canvas.width;
-      overlay.height = canvas.height;
+      const overlay = document.getElementById('omr-overlay-canvas'); if (!overlay) return;
+      overlay.width = canvas.width; overlay.height = canvas.height;
       const ctx = overlay.getContext('2d');
       ctx.clearRect(0, 0, overlay.width, overlay.height);
-
       if (qrBox) {
         ctx.strokeStyle = '#10b981'; ctx.lineWidth = 4;
         ctx.beginPath();
@@ -1788,7 +2264,6 @@
         ctx.lineTo(qrBox.bottomLeftCorner.x, qrBox.bottomLeftCorner.y);
         ctx.closePath(); ctx.stroke();
       }
-
       if (bubblePoints) {
         for (const p of bubblePoints) {
           const color = p.fill > 0.40 ? '#10b981' : p.fill > 0.20 ? '#fbbf24' : 'rgba(200,200,200,0.4)';
@@ -1796,24 +2271,19 @@
           ctx.beginPath(); ctx.arc(p.x, p.y, 12, 0, Math.PI*2); ctx.stroke();
         }
       }
-
       if (label) {
-        ctx.fillStyle = 'rgba(0,0,0,0.7)';
-        ctx.fillRect(8, 8, 200, 34);
-        ctx.fillStyle = '#10b981';
-        ctx.font = 'bold 18px sans-serif';
+        ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(8, 8, 200, 34);
+        ctx.fillStyle = '#10b981'; ctx.font = 'bold 18px sans-serif';
         ctx.fillText(label, 16, 30);
       }
     }
 
     function clearOverlay() {
-      const overlay = document.getElementById('omr-overlay-canvas');
-      if (!overlay) return;
+      const overlay = document.getElementById('omr-overlay-canvas'); if (!overlay) return;
       const ctx = overlay.getContext('2d');
       ctx.clearRect(0, 0, overlay.width, overlay.height);
     }
 
-    // ---------- QR / FOTO ----------
     function parseAndApplyQR(qrText) {
       const parts = String(qrText).split('|');
       if (parts[0] !== 'PROFQRCODE' || parts.length < 4) return;
@@ -1869,7 +2339,7 @@
     }
 
     // ============================================================
-    // M6
+    // M6 — RELATÓRIOS
     // ============================================================
     function getSortedStudentsForReport(act) {
       const copy = [...act.students];
@@ -1919,11 +2389,11 @@
         const hits = st.corrected ? (st.answers||[]).filter((a,i) => a === act.officialKey[i]).length : 0;
         const color = st.corrected ? getGradeColorStyle(st.score) : { bg:'#e2e8f0', fg:'#0f172a' };
         return `<tr>
-          <td class="py-2.5 px-4 font-mono font-bold text-slate-500">${escapeHTML(st.number)}</td>
-          <td class="py-2.5 px-4 font-medium text-slate-800">${escapeHTML(st.name)}</td>
-          <td class="py-2.5 px-4 text-center"><span class="px-2 py-0.5 rounded text-[11px] font-semibold ${st.status==='Ativo'?'bg-emerald-50 text-emerald-700':'bg-amber-50 text-amber-700'}">${escapeHTML(st.status)}</span></td>
-          <td class="py-2.5 px-4 text-center font-semibold">${st.corrected ? `${hits}/${act.questionsCount}` : '—'}</td>
-          <td class="py-2.5 px-4 text-right"><span class="px-2.5 py-1 rounded-lg text-xs font-extrabold" style="background:${color.bg};color:${color.fg}">${st.corrected ? Number(st.score).toFixed(1) : '—'}</span></td>
+          <td class="py-2.5 px-3 sm:px-4 font-mono font-bold text-slate-500">${escapeHTML(st.number)}</td>
+          <td class="py-2.5 px-3 sm:px-4 font-medium text-slate-800">${escapeHTML(st.name)}</td>
+          <td class="py-2.5 px-2 sm:px-4 text-center"><span class="px-2 py-0.5 rounded text-[11px] font-semibold ${st.status==='Ativo'?'bg-emerald-50 text-emerald-700':'bg-amber-50 text-amber-700'}">${escapeHTML(st.status)}</span></td>
+          <td class="py-2.5 px-2 sm:px-4 text-center font-semibold">${st.corrected ? `${hits}/${act.questionsCount}` : '—'}</td>
+          <td class="py-2.5 px-3 sm:px-4 text-right"><span class="px-2.5 py-1 rounded-lg text-xs font-extrabold" style="background:${color.bg};color:${color.fg}">${st.corrected ? Number(st.score).toFixed(1) : '—'}</span></td>
         </tr>`;
       }).join('');
       const analytics = computeQuestionAnalytics(act);
@@ -2134,45 +2604,8 @@
     }
 
     // ============================================================
-    // EXPORT GLOBAL + BOOTSTRAP
+    // SEED
     // ============================================================
-    function exportGlobals() {
-      const fns = {
-        handleLogin, quickDemoLogin, logout, openForgotModal, closeForgotModal, sendResetEmail,
-        navigateTo, renderDashboard, resetDashboardFilters, startNewActivity,
-        openActivityEdit, openActivityPrepare, openActivityOMR, openActivityStats,
-        updateFormConfig, updateLivePreview, selectOfficialKey, updateWeight,
-        clearOfficialKey, autoFillOfficialKey, saveActivityOnly, approveAndProceedToPrepare,
-        downloadTemplateCSV, handleImportCSV, loadSampleStudents, addManualStudent,
-        removeStudentFromActivity, setPreparePreviewTab, setPackingMode,
-        savePrepareCSV, savePreparePDF, openPrintCenter, closePrintCenter,
-        executePrintCenter, executeDownloadPDFFromModal,
-        toggleOMRCamera, stopOMRCamera, switchOMRCamera, toggleTorch,
-        captureAndProcessOMRFrame, handleOMRPhotoUpload, simulateCameraScan,
-        selectScanCandidate, pickOMRAnswer, saveCurrentStudentScan, nextStudentScan,
-        setReportSort, downloadReportCSV, downloadReportPDF, printFullReport,
-        downloadQuestionAnalyticsCSV, downloadQuestionAnalyticsPDF, printQuestionAnalytics,
-        openDeleteModal, closeDeleteModal, confirmDeleteActivity
-      };
-      for (const k in fns) window[k] = fns[k];
-    }
-
-    function checkEnvironment() {
-      const warn = document.getElementById('env-warning');
-      if (!warn) return;
-      const isHttp = location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1';
-      if (isHttp) {
-        warn.classList.remove('hidden');
-        warn.textContent = '⚠️ Câmera não funciona em HTTP. Publique via GitHub Pages (HTTPS) para usar OMR. Upload de foto continua funcionando.';
-      }
-    }
-
-    function seedIfEmpty() {
-      const stored = loadState();
-      state.activities = stored || buildSeedActivities();
-      if (!stored) persistState();
-    }
-
     function buildSeedActivities() {
       return [
         {
@@ -2195,13 +2628,78 @@
       ];
     }
 
+    // ============================================================
+    // EXPORT GLOBALS
+    // ============================================================
+    function exportGlobals() {
+      const fns = {
+        handleLogin, handleRegister, quickDemoLogin, logout, showLogin, showRegister,
+        openForgotModal, closeForgotModal, requestPasswordReset, confirmPasswordReset,
+        openProfileModal, closeProfileModal, saveProfile,
+        openPasswordModal, closePasswordModal, changePassword,
+        toggleUserMenu, toggleMobileNav, openInNewTab, maskPhone,
+        navigateTo, renderDashboard, resetDashboardFilters, startNewActivity,
+        openActivityEdit, openActivityPrepare, openActivityOMR, openActivityStats,
+        updateFormConfig, updateLivePreview, selectOfficialKey, updateWeight,
+        clearOfficialKey, autoFillOfficialKey, saveActivityOnly, approveAndProceedToPrepare,
+        downloadTemplateCSV, handleImportCSV, loadSampleStudents, addManualStudent,
+        removeStudentFromActivity, setPreparePreviewTab, setPackingMode,
+        savePrepareCSV, savePreparePDF, openPrintCenter, closePrintCenter,
+        executePrintCenter, executeDownloadPDFFromModal,
+        toggleOMRCamera, stopOMRCamera, switchOMRCamera, toggleTorch,
+        captureAndProcessOMRFrame, handleOMRPhotoUpload, simulateCameraScan,
+        selectScanCandidate, pickOMRAnswer, saveCurrentStudentScan, nextStudentScan,
+        setReportSort, downloadReportCSV, downloadReportPDF, printFullReport,
+        downloadQuestionAnalyticsCSV, downloadQuestionAnalyticsPDF, printQuestionAnalytics,
+        openDeleteModal, closeDeleteModal, confirmDeleteActivity
+      };
+      for (const k in fns) window[k] = fns[k];
+    }
+
+    // ============================================================
+    // BOOTSTRAP
+    // ============================================================
     function init() {
-      seedIfEmpty();
-      exportGlobals();
+      // 1) Estado das atividades (localStorage ou seed)
+      const stored = loadState();
+      state.activities = stored || buildSeedActivities();
+      if (!stored) persistState();
+
+      // 2) Ambiente (HTTPS, embed)
       checkEnvironment();
+
+      // 3) Exportar funções globais
+      exportGlobals();
+
+      // 4) ESC fecha modais
       document.addEventListener('keydown', e => {
-        if (e.key === 'Escape') { closeForgotModal(); closeDeleteModal(); closePrintCenter(); }
+        if (e.key === 'Escape') {
+          closeForgotModal(); closeDeleteModal(); closePrintCenter();
+          closeProfileModal(); closePasswordModal();
+        }
       });
+
+      // 5) Fechar menu ao clicar fora
+      document.addEventListener('click', e => {
+        const menu = document.getElementById('user-menu');
+        const btn = document.getElementById('user-menu-btn');
+        if (menu && !menu.classList.contains('hidden') && !menu.contains(e.target) && !btn.contains(e.target)) {
+          menu.classList.add('hidden');
+        }
+      });
+
+      // 6) Auto-login se sessão válida
+      const session = AuthProvider.getSession();
+      if (session) {
+        const users = AuthProvider._loadUsers();
+        const user = users.find(u => u.email === session.email);
+        if (user) {
+          enterPortal(user);
+        } else {
+          AuthProvider.clearSession();
+        }
+      }
+
       refreshIcons();
     }
 
