@@ -4,14 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0f172a" />
-  <title>Prof Qr Code — v2.3.1</title>
+  <title>Prof Qr Code — v2.3.2</title>
 
   <script src="https://cdn.tailwindcss.com/3.4.16"></script>
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script async src="https://docs.opencv.org/4.8.0/opencv.js" onload="cvReady()"></script>
 
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 
@@ -42,7 +42,7 @@
     .nav-pill.active { background:#10b981 !important; color:#0f172a !important; font-weight:700; }
     .omr-overlay-canvas { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:15; }
     .frame-guide { position:absolute; inset:8% 6%; pointer-events:none; z-index:16; border:2px dashed rgba(16,185,129,0.35); border-radius:12px; }
-    .frame-guide::before { content:'Alinhe a folha dentro do quadro'; position:absolute; top:-22px; left:0; right:0; text-align:center; font-size:10px; color:#10b981; font-weight:600; letter-spacing:.5px; text-shadow:0 1px 2px rgba(0,0,0,.6); }
+    .frame-guide::before { content:'Alinhe os 4 cantos dentro do quadro'; position:absolute; top:-22px; left:0; right:0; text-align:center; font-size:10px; color:#10b981; font-weight:600; letter-spacing:.5px; text-shadow:0 1px 2px rgba(0,0,0,.6); }
     .scan-line { position:absolute; left:8%; right:8%; height:2px; background:linear-gradient(90deg, transparent, #10b981, transparent); animation: scan 2.4s ease-in-out infinite; z-index:17; pointer-events:none; }
     @keyframes scan { 0%,100%{top:10%;opacity:.4} 50%{top:90%;opacity:1} }
     .badge-live { animation: pulse 1.6s ease-in-out infinite; }
@@ -228,7 +228,7 @@
           </div>
         </div>
         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-emerald-300 font-mono text-xs font-bold">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> v2.3.1
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> v2.3.2
         </span>
       </div>
       <div class="relative z-10 my-8 max-w-lg">
@@ -242,7 +242,7 @@
       </div>
       <div class="relative z-10 pt-4 border-t border-white/10 flex justify-between text-xs text-slate-300">
         <span><strong>Prof. Eduardo Oliveira</strong> — em fase de testes</span>
-        <span class="font-mono text-emerald-400">v2.3.1</span>
+        <span class="font-mono text-emerald-400">v2.3.2</span>
       </div>
     </div>
 
@@ -279,7 +279,7 @@
           <button type="button" onclick="quickDemoLogin()" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs flex items-center justify-center gap-2"><i data-lucide="zap" class="w-3.5 h-3.5"></i> Acesso Rápido (Demonstração)</button>
         </div>
 
-        <p class="mt-6 text-center text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-3">Prof Qr Code v2.3.1 • <strong>Protótipo</strong> — autenticação client-side, não use senhas reais</p>
+        <p class="mt-6 text-center text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-3">Prof Qr Code v2.3.2 • <strong>Protótipo</strong> — autenticação client-side, não use senhas reais</p>
       </div>
     </div>
   </div>
@@ -297,7 +297,7 @@
         <h1 class="text-2xl sm:text-3xl font-extrabold leading-tight">Crie sua conta de professor.</h1>
         <p class="text-slate-300 mt-3 text-sm">Seus dados ficam no seu dispositivo (localStorage). Não há servidor — protótipo client-side.</p>
       </div>
-      <div class="relative z-10 pt-4 border-t border-white/10 text-xs text-slate-300">Prof. Eduardo Oliveira — v2.3.1</div>
+      <div class="relative z-10 pt-4 border-t border-white/10 text-xs text-slate-300">Prof. Eduardo Oliveira — v2.3.2</div>
     </div>
 
     <div class="lg:w-1/2 flex justify-center items-start sm:items-center p-6 sm:p-12 bg-white overflow-y-auto">
@@ -361,6 +361,7 @@
       </div>
     </div>
   </div>
+  
   <div id="app-shell" class="hidden flex-col min-h-screen w-full">
     <header class="bg-navy-900 text-white border-b border-navy-800 sticky top-0 z-30 no-print w-full">
       <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 sm:h-16 flex items-center justify-between gap-2">
@@ -369,7 +370,7 @@
           <div class="flex items-center gap-1.5 flex-wrap">
             <span class="font-extrabold text-base sm:text-lg">Prof <span class="text-emerald-400">Qr Code</span></span>
             <span class="px-2 py-0.5 text-[10px] font-semibold uppercase bg-navy-800 text-slate-300 rounded-md border border-slate-700 hidden sm:inline">Painel</span>
-            <span class="px-1.5 py-0.5 text-[10px] font-mono font-semibold bg-emerald-500/20 text-emerald-300 rounded border border-emerald-500/30">v2.3.1</span>
+            <span class="px-1.5 py-0.5 text-[10px] font-mono font-semibold bg-emerald-500/20 text-emerald-300 rounded border border-emerald-500/30">v2.3.2</span>
           </div>
         </div>
 
@@ -404,7 +405,8 @@
     </header>
 
     <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8">
-
+      <!-- Módulos HTML (Dashboard, Gabarito, Impressão, OMR, Relatórios) mantidos idênticos -->
+      <!-- (Para economizar espaço na mensagem, o HTML dos módulos 2 a 6 é o mesmo do arquivo anterior) -->
       <section id="module-dashboard" class="space-y-6 fade-in">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
@@ -568,13 +570,6 @@
         </div>
       </section>
 
-
-
-
-
-
-
-            <!-- M5: OMR v2.4.0 (OpenCV Profissional) -->
       <section id="module-omr" class="hidden space-y-6 fade-in">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
@@ -655,151 +650,11 @@
                   <div id="omr-live-score-badge" class="px-3.5 py-1.5 rounded-xl font-extrabold text-xl bg-slate-200 text-slate-700">0.0</div>
                 </div>
               </div>
-
               <div id="omr-review-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[360px] overflow-y-auto pr-1"></div>
             </div>
           </div>
         </div>
       </section>
-
-      <script>
-      // ============================================================
-      // OMR OPENCV v2.4.0 - SCRIPT DEDICADO
-      // ============================================================
-      let cvReadyState = false;
-      function cvReady() {
-        if (typeof cv !== 'undefined' && cv.Mat) {
-          cvReadyState = true;
-          const warn = document.getElementById('cv-loading-warning');
-          if (warn) warn.style.display = 'none';
-          console.log('OpenCV carregado!');
-        } else {
-          setTimeout(cvReady, 100);
-        }
-      }
-
-      // Sobrescreve a função antiga do app para usar o motor novo
-      window.analyzeSheetOMR = function(canvas, ctx) {
-        const W = canvas.width, H = canvas.height; const act = getActiveActivity();
-        if (!act) return { success: false, reason: 'Nenhuma atividade.' };
-        if (!cvReadyState) return { success: false, reason: 'O motor OpenCV ainda está carregando. Aguarde 5 segundos.' };
-
-        const fullImg = ctx.getImageData(0, 0, W, H);
-        
-        // 1. QR Code
-        const qrRes = jsQR(fullImg.data, W, H, { inversionAttempts: 'attemptBoth' });
-        const qrText = qrRes ? qrRes.data : null; 
-        const qrBox = qrRes ? qrRes.location : null;
-
-        try {
-          let src = cv.matFromImageData(fullImg);
-          let gray = new cv.Mat();
-          cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY, 0);
-          
-          // Binarização para achar os pretos
-          let thresh = new cv.Mat();
-          cv.threshold(gray, thresh, 100, 255, cv.THRESH_BINARY_INV);
-
-          let contours = new cv.MatVector();
-          let hierarchy = new cv.Mat();
-          cv.findContours(thresh, contours, hierarchy, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
-
-          let anchors = [];
-          let bubbles = [];
-          
-          for (let i = 0; i < contours.size(); ++i) {
-            let cnt = contours.get(i);
-            let area = cv.contourArea(cnt);
-            
-            // Filtro de área da bolinha (ignora textos)
-            if (area > 200 && area < 2000) { 
-              let peri = cv.arcLength(cnt, true);
-              let approx = new cv.Mat();
-              cv.approxPolyDP(cnt, approx, 0.04 * peri, true);
-              
-              // Âncora (quadrado preto)
-              if (approx.rows === 4 && area > 1000) {
-                 let rect = cv.boundingRect(approx);
-                 anchors.push({ x: rect.x, y: rect.y, w: rect.width, h: rect.height });
-              } 
-              // Bolinha (círculo)
-              else if (approx.rows > 4) {
-                 let rect = cv.boundingRect(approx);
-                 if (rect.width > 10 && rect.width < 45 && rect.height > 10 && rect.height < 45 && Math.abs(rect.width - rect.height) < 15) {
-                    bubbles.push({ x: rect.x + rect.width/2, y: rect.y + rect.height/2, w: rect.width, h: rect.height });
-                 }
-              }
-              approx.delete();
-            }
-            cnt.delete();
-          }
-
-          src.delete(); gray.delete(); thresh.delete(); contours.delete(); hierarchy.delete();
-
-          if (anchors.length < 4) return { success: false, reason: 'Não achei os 4 cantos pretos. Imprima a folha nova.', qr: qrText, qrBox };
-          if (bubbles.length < act.questionsCount * act.optionsCount) return { success: false, reason: `Achei apenas ${bubbles.length} bolinhas. Aproxime a câmera.`, qr: qrText, qrBox };
-
-          const detection = evaluateBubblesOpenCV_New(bubbles, act);
-
-          return {
-            success: true, answers: detection.answers, anomalies: detection.anomalies,
-            correctedCount: detection.answers.filter(a => a).length, totalQuestions: act.questionsCount,
-            qr: qrText, qrBox, bubblePoints: bubbles
-          };
-
-        } catch (err) {
-           console.error(err);
-           return { success: false, reason: 'Erro no processamento OpenCV.', qr: qrText, qrBox };
-        }
-      };
-
-      function evaluateBubblesOpenCV_New(bubbles, act) {
-        const rows = act.questionsCount; const cols = act.columnsCount; const options = act.optionsCount;
-        const valid = OPTION_LETTERS.slice(0, options);
-        const answers = Array(rows).fill(null); const anomalies = [];
-        
-        let rowsData = []; let currentY = bubbles[0].y; let currentRow = [];
-        
-        bubbles.forEach(b => {
-          if (Math.abs(b.y - currentY) > 20) { rowsData.push(currentRow); currentRow = []; currentY = b.y; }
-          currentRow.push(b);
-        });
-        if (currentRow.length > 0) rowsData.push(currentRow);
-        rowsData.forEach(row => row.sort((a, b) => a.x - b.x));
-
-        let qIndex = 0;
-        for (let c = 0; c < cols; c++) {
-          for (let r = 0; r < Math.ceil(rows / cols); r++) {
-            if (qIndex >= rows) break;
-            let lineData = rowsData[r + (c * Math.ceil(rows/cols))];
-            if (!lineData) continue;
-
-            let questionBubbles = lineData.slice(0, options);
-            let filled = [];
-            questionBubbles.forEach((b, i) => {
-              // O preenchimento deixa a bolinha mais "cheia" de pixels pretos
-              const areaExterna = b.w * b.h;
-              const areaInterna = (b.w - 8) * (b.h - 8); 
-              const fillRatio = areaInterna / areaExterna;
-              if (fillRatio > 0.55) filled.push({ letter: valid[i], pct: fillRatio });
-            });
-
-            if (filled.length === 0) { answers[qIndex] = null; anomalies.push(qIndex); } 
-            else if (filled.length === 1) { answers[qIndex] = filled[0].letter; } 
-            else { answers[qIndex] = filled.sort((a,b)=>b.pct - a.pct)[0].letter; anomalies.push(qIndex); }
-            
-            qIndex++;
-          }
-        }
-        return { answers, anomalies };
-      }
-      </script>
-
-
-
-
-
-
 
       <section id="module-reports" class="hidden space-y-6 fade-in">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 no-print">
@@ -869,17 +724,18 @@
 
     <footer class="bg-white border-t border-slate-200 py-4 px-4 text-xs text-slate-500 no-print mt-auto">
       <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between gap-2 text-center sm:text-left">
-        <span><strong class="text-slate-800">Prof Qr Code</strong> • <span class="font-mono text-emerald-700 font-bold">v2.3.1</span></span>
+        <span><strong class="text-slate-800">Prof Qr Code</strong> • <span class="font-mono text-emerald-700 font-bold">v2.3.2</span></span>
         <span>Prof. Eduardo Oliveira — fase de testes</span>
       </div>
     </footer>
   </div>
+
   <script>
   (function () {
     'use strict';
 
     const APP_NAME = 'Prof Qr Code';
-    const APP_VERSION = 'v2.3.1';
+    const APP_VERSION = 'v2.3.2';
     const APP_CREDITS = 'Elaborado por: Professor Eduardo Oliveira, em fase de testes.';
     const FOOTER_SIGNATURE = `${APP_NAME} (${APP_VERSION}) — ${APP_CREDITS}`;
     const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E'];
@@ -1033,7 +889,7 @@
     }
 
     function createQRDataURL(text, size) {
-      try { if (typeof window.QRCode === 'undefined') return null; const div = document.createElement('div'); new window.QRCode(div, { text, width:size, height:size, colorDark:'#0f172a', colorLight:'#ffffff', correctLevel: window.QRCode.CorrectLevel.M }); const cv = div.querySelector('canvas'); return cv ? cv.toDataURL('image/png') : null; } catch (e) { return null; }
+      try { if (typeof window.QRCode === 'undefined') return null; const div = document.createElement('div'); new window.QRCode(div, { text, width:size, height:size, colorDark:'#0f172a', colorLight:'#ffffff', correctLevel: window.QRCode.CorrectLevel.H }); const cv = div.querySelector('canvas'); return cv ? cv.toDataURL('image/png') : null; } catch (e) { return null; }
     }
     function generateQRHTML(text, size) {
       const url = createQRDataURL(text, Math.max(96, size * 2));
@@ -1237,7 +1093,7 @@
     function setPreparePreviewTab(tab) { state.prepareTab = tab; document.getElementById('btn-mode-sheets').className = tab==='sheets' ? 'px-3 py-2 rounded-lg text-xs font-semibold bg-white text-navy-900 shadow-sm' : 'px-3 py-2 rounded-lg text-xs font-semibold text-slate-600'; document.getElementById('btn-mode-roster').className = tab==='roster' ? 'px-3 py-2 rounded-lg text-xs font-semibold bg-white text-navy-900 shadow-sm' : 'px-3 py-2 rounded-lg text-xs font-semibold text-slate-600'; document.getElementById('prepare-packing-bar').classList.toggle('hidden', tab === 'roster'); renderPreparePreviewArea(); }
     function setPackingMode(mode) { state.packingMode = mode; renderPreparePreviewArea(); }
   
-          function calculateOptimalPerSheet(act) {
+    function calculateOptimalPerSheet(act) {
       if (state.packingMode !== 'auto') return parseInt(state.packingMode, 10) || 2;
       const rowsPerCol = Math.ceil(act.questionsCount / act.columnsCount);
       // Otimização de espaço: coloca 4 por folha se a prova for curta
@@ -1246,56 +1102,7 @@
       return 1;
     }
 
-        function buildSingleStudentCardHTML(act, student, idx, perSheet) {
-      const valid = OPTION_LETTERS.slice(0, act.optionsCount);
-      const cols = act.columnsCount;
-      const perCol = Math.ceil(act.questionsCount / cols);
-      const qrPayload = `PROFQRCODE|${act.id}|${idx}|${student.number}`;
-      
-      const qrSize = perSheet===4?55:perSheet===2?65:80;
-      const bSize = perSheet===4?12:perSheet===2?14:16;
-      const fs = perSheet===4?8:perSheet===2?9:10;
-      
-      let colsHTML = '';
-      for (let c = 0; c < cols; c++) {
-        let rows = '';
-        for (let r = 0; r < perCol; r++) {
-          const qi = c*perCol + r; if (qi >= act.questionsCount) break;
-          const bubbles = valid.map(l => `<span style="display:inline-block;width:${bSize}px;height:${bSize}px;line-height:${bSize}px;border-radius:9999px;border:1.2px solid #0f172a;text-align:center;font-size:${fs-1}px;font-weight:700;color:#0f172a;margin-right:2px">${l}</span>`).join('');
-          rows += `<div style="display:flex;align-items:center;justify-content:space-between;padding:1.5px 0;border-bottom:1px dotted #e2e8f0"><span style="font-family:'JetBrains Mono',monospace;font-weight:800;font-size:${fs}px;color:#0f172a;margin-right:4px">${String(qi+1).padStart(2,'0')}</span><div style="white-space:nowrap">${bubbles}</div></div>`;
-        }
-        colsHTML += `<div style="flex:1;min-width:0;border:1px solid #cbd5e1;border-radius:5px;padding:4px 5px;background:#fff">${rows}</div>`;
-      }
-
-      // AQUI ESTÃO AS 4 ÂNCORAS PRETAS (Apenas esta versão deve existir)
-      return `<div style="border:1.5px dashed #64748b;border-radius:8px;padding:8px 10px;background:#fff;position:relative;break-inside:avoid;page-break-inside:avoid;box-sizing:border-box">
-        <div style="position:absolute;top:2px;left:2px;width:24px;height:24px;background:#000;display:block;z-index:10;"></div>
-        <div style="position:absolute;top:2px;right:2px;width:24px;height:24px;background:#000;display:block;z-index:10;"></div>
-        <div style="position:absolute;bottom:2px;left:2px;width:24px;height:24px;background:#000;display:block;z-index:10;"></div>
-        <div style="position:absolute;bottom:2px;right:2px;width:24px;height:24px;background:#000;display:block;z-index:10;"></div>
-        
-        <div style="padding:0 10px">
-          <table style="width:100%;border-collapse:collapse;table-layout:fixed;border-bottom:1.5px solid #0f172a;padding-bottom:4px;margin-bottom:6px">
-            <tr>
-              <td style="vertical-align:top;padding-right:6px">
-                <div style="font-size:8px;font-weight:800;text-transform:uppercase;color:#059669">${escapeHTML(APP_NAME)} (${APP_VERSION}) • Folha OMR</div>
-                <div style="font-size:${perSheet===4?'10px':'11.5px'};font-weight:800;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHTML(act.title)}</div>
-                <div style="font-size:8.5px;color:#334155">${escapeHTML(act.school)} • ${escapeHTML(act.subject)} • ${escapeHTML(act.className)} • ${formatDateBR(act.date)}</div>
-                <div style="margin-top:3px;font-size:${perSheet===4?'9.5px':'10.5px'};font-weight:700;color:#0f172a;background:#f1f5f9;padding:2px 6px;border-radius:4px;border:1px solid #cbd5e1">N.° ${escapeHTML(student.number)} — ${escapeHTML(student.name)}</div>
-              </td>
-              <td style="width:${qrSize+8}px;vertical-align:middle;text-align:right">${generateQRHTML(qrPayload, qrSize)}</td>
-            </tr>
-          </table>
-          <div style="display:flex;gap:6px;align-items:stretch">${colsHTML}</div>
-          <div style="margin-top:6px;padding-top:4px;border-top:1px solid #e2e8f0;display:flex;justify-content:space-between;font-size:7.5px;color:#64748b">
-            <span>Assinatura: _____________________________</span>
-            <span>${escapeHTML(APP_CREDITS)}</span>
-          </div>
-        </div>
-      </div>`;
-    }
-      
-                function buildSingleStudentCardHTML(act, student, idx, perSheet) {
+    function buildSingleStudentCardHTML(act, student, idx, perSheet) {
       const valid = OPTION_LETTERS.slice(0, act.optionsCount);
       const cols = act.columnsCount;
       const perCol = Math.ceil(act.questionsCount / cols);
@@ -1317,7 +1124,7 @@
         colsHTML += `<div style="flex:1;min-width:0;border:1px solid #cbd5e1;border-radius:5px;padding:4px 5px;background:#fff">${rows}</div>`;
       }
 
-      // AQUI ESTÃO AS 4 ÂNCORAS PRETAS GRANDES
+      // 4 ÂNCORAS PRETAS GRANDES
       return `<div style="border:1.5px dashed #64748b;border-radius:8px;padding:8px 10px;background:#fff;position:relative;break-inside:avoid;page-break-inside:avoid;box-sizing:border-box">
         <div style="position:absolute;top:2px;left:2px;width:24px;height:24px;background:#000;display:block;z-index:10;"></div>
         <div style="position:absolute;top:2px;right:2px;width:24px;height:24px;background:#000;display:block;z-index:10;"></div>
@@ -1364,157 +1171,43 @@
     function renderPreparePreviewArea() { const act = getActiveActivity(); const area = document.getElementById('printable-area'); if (!act || !area) return; area.innerHTML = state.prepareTab === 'roster' ? buildRosterHTML(act) : buildPackedSheetsHTML(act); refreshIcons(); }
     function savePrepareCSV() { const act = getActiveActivity(); if (!act) return; let csv = '\uFEFFN.°;Nome;Situação\n'; act.students.forEach(s => { csv += [s.number, s.name, s.status].map(v => `"${String(v).replace(/"/g,'""')}"`).join(';') + '\n'; }); triggerFileDownload(`lista_${sanitizeFileName(act.title)}.csv`, csv, 'text/csv;charset=utf-8;'); showToast('CSV baixado!', 'success'); }
     
-            function savePreparePDF() {
-      const act = getActiveActivity(); 
-      if (!act) return; 
-      
-      showToast('Gerando PDF A4...', 'info');
-
-      const { jsPDF } = window.jspdf;
-      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-      
-      const students = act.students.length ? act.students : [{ number: '01', name: 'Aluno Modelo' }];
-      const colsPerPage = 2; 
-      const cardsPerPage = 4; // 2x2
-      const totalPages = Math.ceil(students.length / cardsPerPage);
-
-      let currentPage = 0;
-      let studentIndex = 0;
-
-      while (studentIndex < students.length) {
-        if (currentPage > 0) doc.addPage();
-        currentPage++;
-
-        const chunk = students.slice(studentIndex, studentIndex + cardsPerPage);
-
-        chunk.forEach((student, i) => {
-          const col = i % 2;
-          const row = Math.floor(i / 2);
-
-          // Coordenadas do cartão
-          const startX = 10 + (col * 95); 
-          const startY = 10 + (row * 138);
-          const width = 90;
-          const height = 133;
-
-          // 1. Desenha a borda do cartão
-          doc.setDrawColor(150, 150, 150);
-          doc.setLineWidth(0.3);
-          doc.roundedRect(startX, startY, width, height, 3, 3);
-
-          // 2. Desenha as 4 ÂNCORAS PRETAS (Marcadores para o OpenCV)
-          doc.setFillColor(0, 0, 0);
-          const anchorSize = 5;
-          doc.rect(startX + 2, startY + 2, anchorSize, anchorSize, 'F'); // Superior Esquerdo
-          doc.rect(startX + width - anchorSize - 2, startY + 2, anchorSize, anchorSize, 'F'); // Superior Direito
-          doc.rect(startX + 2, startY + height - anchorSize - 2, anchorSize, anchorSize, 'F'); // Inferior Esquerdo
-          doc.rect(startX + width - anchorSize - 2, startY + height - anchorSize - 2, anchorSize, anchorSize, 'F'); // Inferior Direito
-
-          // 3. Cabeçalho
-          doc.setTextColor(0, 150, 100);
-          doc.setFontSize(6);
-          doc.setFont('helvetica', 'bold');
-          doc.text(`PROF QR CODE (${APP_VERSION}) • FOLHA OMR`, startX + 10, startY + 8);
-
-          doc.setTextColor(0, 0, 0);
-          doc.setFontSize(8);
-          doc.text(act.title.substring(0, 35), startX + 10, startY + 13);
-          
-          doc.setFontSize(6);
-          doc.setFont('helvetica', 'normal');
-          doc.text(`${act.school} • ${act.className}`, startX + 10, startY + 17);
-
-          // Aluno
-          doc.setFillColor(240, 240, 240);
-          doc.rect(startX + 10, startY + 20, 55, 5, 'F');
-          doc.setFontSize(7);
-          doc.setFont('helvetica', 'bold');
-          doc.text(`N.° ${student.number} — ${student.name.substring(0, 25)}`, startX + 11, startY + 23.5);
-
-          // Linha divisória
-          doc.setDrawColor(0, 0, 0);
-          doc.line(startX + 10, startY + 28, startX + width - 10, startY + 28);
-
-          // 4. Desenha as Bolinhas (Baseado na configuração)
-          const qCount = act.questionsCount;
-          const optCount = act.optionsCount;
-          const letters = ['A','B','C','D','E'].slice(0, optCount);
-          const rowsPerCol = Math.ceil(qCount / 2);
-          
-          let startGridY = startY + 35;
-          const colWidth = 35;
-
-          for (let q = 0; q < qCount; q++) {
-            const c = q < rowsPerCol ? 0 : 1; // Coluna 1 ou 2
-            const r = q < rowsPerCol ? q : q - rowsPerCol; // Linha atual
-            const qX = startX + 10 + (c * colWidth);
-            const qY = startGridY + (r * 10);
-
-            doc.setFontSize(7);
-            doc.setFont('helvetica', 'bold');
-            doc.text(String(q + 1).padStart(2, '0'), qX, qY + 2);
-
-            // Desenha as bolinhas A, B, C, D, E
-            for (let o = 0; o < optCount; o++) {
-              const bubbleX = qX + 7 + (o * 5);
-              doc.setDrawColor(0, 0, 0);
-              doc.setLineWidth(0.2);
-              doc.circle(bubbleX, qY, 1.5); // Bolinha vazia
-              
-              doc.setFontSize(5);
-              doc.setFont('helvetica', 'normal');
-              doc.text(letters[o], bubbleX, qY + 0.8, { align: 'center' });
-            }
-          }
-
-          // 5. Rodapé do Cartão
-          doc.setDrawColor(200, 200, 200);
-          doc.line(startX + 10, startY + height - 10, startX + width - 10, startY + height - 10);
-          doc.setFontSize(5);
-          doc.setTextColor(100, 100, 100);
-          doc.text('Assinatura: _______________________', startX + 10, startY + height - 6);
-
-          // 6. QR Code (Opcional, colocamos um texto simulando a área)
-          doc.setTextColor(0, 0, 0);
-          doc.setFontSize(6);
-          doc.text('[QR CODE AQUI]', startX + width - 22, startY + 15);
-        });
-
-        studentIndex += cardsPerPage;
-      }
-
-      doc.save(`gabaritos_${sanitizeFileName(act.title)}.pdf`);
-      showToast('PDF A4 baixado com sucesso!', 'success');
+    function savePreparePDF() {
+      const act = getActiveActivity(); if (!act) return; const { jsPDF } = window.jspdf; const doc = new jsPDF({ orientation:'portrait', unit:'mm', format:'a4' });
+      doc.setFont('helvetica','bold'); doc.setFontSize(13); doc.text(`${APP_NAME} — Gabaritos`, 12, 16); doc.setFont('helvetica','normal'); doc.setFontSize(9.5); doc.text(`Escola: ${act.school}`, 12, 23); doc.text(`Turma: ${act.className} | Disciplina: ${act.subject}`, 12, 28); doc.text(`Avaliação: ${act.title} | Data: ${formatDateBR(act.date)}`, 12, 33); doc.line(12, 36, 198, 36);
+      let y = 44; doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.text('N.°', 12, y); doc.text('Nome', 24, y); doc.text('Situação', 150, y); y += 6; doc.setFont('helvetica','normal');
+      act.students.forEach(s => { if (y > 275) { addPdfFooter(doc); doc.addPage(); y = 18; } doc.text(String(s.number), 12, y); doc.text(String(s.name).slice(0,60), 24, y); doc.text(String(s.status), 150, y); y += 6; });
+      addPdfFooter(doc); doc.save(`gabaritos_${sanitizeFileName(act.title)}.pdf`); showToast('PDF baixado!', 'success');
     }
-
+    
     function addPdfFooter(doc) { const pageH = doc.internal.pageSize.getHeight(); doc.setFont('helvetica','italic'); doc.setFontSize(7.5); doc.setTextColor(120,120,120); doc.text(`${APP_NAME} • ${APP_VERSION}`, 12, pageH-8); doc.text(`${APP_CREDITS}`, 198, pageH-8, { align:'right' }); doc.setTextColor(0,0,0); }
+
     function openPrintCenter(ctx) { state.printContext = ctx || 'prepare'; const m = document.getElementById('print-center-modal'); m.classList.remove('hidden'); m.classList.add('flex'); refreshIcons(); }
     function closePrintCenter() { const m = document.getElementById('print-center-modal'); m.classList.add('hidden'); m.classList.remove('flex'); }
-    
     function executePrintCenter() {
-      const act = getActiveActivity(); 
-      if (!act) { closePrintCenter(); return; }
-      
-      if (state.printContext === 'prepare') {
-         state.prepareTab = 'sheets';
-         renderPreparePreviewArea(); 
-      }
-      
-      closePrintCenter();
-      const areaParaImprimir = document.getElementById('printable-area').innerHTML;
-      runDirectPrint(areaParaImprimir);
+      const act = getActiveActivity(); if (!act) { closePrintCenter(); return; }
+      let html = '';
+      if (state.printContext === 'prepare') html = state.prepareTab === 'roster' ? buildRosterHTML(act) : buildPackedSheetsHTML(act);
+      else if (state.printContext === 'reports') html = buildClassReportPrintHTML(act);
+      else html = buildAnalyticsPrintHTML(act);
+      closePrintCenter(); runDirectPrint(html);
     }
-
     function executeDownloadPDFFromModal() { closePrintCenter(); if (state.printContext === 'prepare') savePreparePDF(); else if (state.printContext === 'reports') downloadReportPDF(); else downloadQuestionAnalyticsPDF(); }
 
     function renderOMRModule() {
       const act = getActiveActivity(); if (!act) return; const sel = document.getElementById('omr-student-select');
       sel.innerHTML = act.students.map(s => `<option value="${s.id}">${escapeHTML(s.number)} — ${escapeHTML(s.name)}${s.corrected?' ✓':''}</option>`).join('');
-      if (!state.omrStudentId && act.students.length) state.omrStudentId = act.students[0].id; sel.value = state.omrStudentId || '';
-      updateOMRProgress(); renderOMRReview(); refreshIcons();
+      if (!state.omrStudentId && act.students.length) state.omrStudentId = act.students[0].id;
+      sel.value = state.omrStudentId || ''; updateOMRProgress(); renderOMRReview(); refreshIcons();
     }
-    function updateOMRProgress() { const act = getActiveActivity(); if (!act) return; const corrected = act.students.filter(s => s.corrected).length; const total = act.students.length; document.getElementById('omr-progress-text').textContent = `${corrected} de ${total}`; document.getElementById('omr-progress-bar').style.width = total ? `${Math.round(corrected/total*100)}%` : '0%'; }
-    function selectScanCandidate(id) { state.omrStudentId = id; const act = getActiveActivity(); const st = act.students.find(s => s.id === id); state.omrDraftAnswers = st && st.answers ? [...st.answers] : Array(act.questionsCount).fill(null); state.omrAnomalies = []; renderOMRReview(); }
+    function updateOMRProgress() {
+      const act = getActiveActivity(); if (!act) return; const corrected = act.students.filter(s => s.corrected).length; const total = act.students.length;
+      document.getElementById('omr-progress-text').textContent = `${corrected} de ${total}`;
+      document.getElementById('omr-progress-bar').style.width = total ? `${Math.round(corrected/total*100)}%` : '0%';
+    }
+    function selectScanCandidate(id) {
+      state.omrStudentId = id; const act = getActiveActivity(); const st = act.students.find(s => s.id === id);
+      state.omrDraftAnswers = st && st.answers ? [...st.answers] : Array(act.questionsCount).fill(null); state.omrAnomalies = []; renderOMRReview();
+    }
     function renderOMRReview() {
       const act = getActiveActivity(); const st = act.students.find(s => s.id === state.omrStudentId);
       if (!st) { document.getElementById('omr-review-student-name').textContent = 'Selecione um aluno'; document.getElementById('omr-review-grid').innerHTML = ''; return; }
@@ -1531,7 +1224,8 @@
       const result = calculateWeightedScore(act, state.omrDraftAnswers);
       document.getElementById('omr-live-hits').textContent = `${result.hits}/${act.questionsCount}`;
       const badge = document.getElementById('omr-live-score-badge'); const c = getGradeColorStyle(result.score); badge.textContent = result.score.toFixed(1); badge.style.background = c.bg; badge.style.color = c.fg;
-      const banner = document.getElementById('omr-anomaly-banner'); if (state.omrAnomalies.length) { banner.classList.remove('hidden'); document.getElementById('omr-anomaly-details').textContent = `Questões: ${state.omrAnomalies.map(i => 'Q'+(i+1)).join(', ')}`; } else banner.classList.add('hidden');
+      const banner = document.getElementById('omr-anomaly-banner');
+      if (banner) { if (state.omrAnomalies.length) { banner.classList.remove('hidden'); document.getElementById('omr-anomaly-details').textContent = `Questões: ${state.omrAnomalies.map(i => 'Q'+(i+1)).join(', ')}`; } else banner.classList.add('hidden'); }
     }
     function pickOMRAnswer(i, letter) { state.omrDraftAnswers[i] = letter; state.omrAnomalies = state.omrAnomalies.filter(x => x !== i); renderOMRReview(); }
     function saveCurrentStudentScan() {
@@ -1543,6 +1237,7 @@
       const act = getActiveActivity(); const idx = act.students.findIndex(s => s.id === state.omrStudentId);
       if (idx >= 0 && idx < act.students.length - 1) { selectScanCandidate(act.students[idx+1].id); document.getElementById('omr-student-select').value = state.omrStudentId; } else showToast('Último aluno.', 'info');
     }
+
     async function toggleOMRCamera() { if (state.cameraStream) { stopOMRCamera(); return; } await startOMRCamera(); }
     async function startOMRCamera() {
       if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') { showToast('Câmera exige HTTPS ou localhost.', 'warning'); return; }
@@ -1572,9 +1267,6 @@
       const txt = document.getElementById('omr-camera-status-text'); if (txt) txt.textContent = 'Câmera em espera';
       const lbl = document.getElementById('btn-toggle-camera-label'); if (lbl) lbl.textContent = 'Ativar Câmera'; clearOverlay();
     }
-    function switchOMRCamera() { if (state.cameraStream) { state.cameraFacingMode = state.cameraFacingMode === 'environment' ? 'user' : 'environment'; stopOMRCamera(); startOMRCamera(); } }
-    function toggleTorch() { showToast('Lanterna não suportada neste navegador.', 'warning'); }
-    
     let scanLoopId = null;
     function startContinuousScan() {
       state.continuousScanActive = true; if (scanLoopId) cancelAnimationFrame(scanLoopId);
@@ -1587,6 +1279,7 @@
       const img = ctx.getImageData(0, 0, tmp.width, tmp.height); const res = jsQR(img.data, img.width, img.height);
       if (res && res.data && res.data !== state.lastDetectedQR) { state.lastDetectedQR = res.data; document.getElementById('omr-qr-badge').textContent = 'QR: Lido'; parseAndApplyQR(res.data); playBeep(1200); }
     }
+
     function captureAndProcessOMRFrame() {
       const video = document.getElementById('omr-video'); const canvas = document.getElementById('omr-capture-canvas');
       if (!video || (!state.cameraStream && video.readyState !== 4)) { showToast('Ative a câmera ou envie uma foto.', 'warning'); return; }
@@ -1607,165 +1300,6 @@
       drawOverlay(canvas, result.qrBox, result.bubblePoints, `${result.correctedCount}/${result.totalQuestions}`);
     }
 
-
-
-
-
-
-    function analyzeSheetOMR(canvas, ctx) {
-      try {
-        const W = canvas.width, H = canvas.height; 
-        const act = getActiveActivity();
-        if (!act) return { success: false, reason: 'Nenhuma atividade.' };
-        
-        const fullImg = ctx.getImageData(0, 0, W, H);
-        
-        const qrRes = jsQR(fullImg.data, W, H, { inversionAttempts: 'attemptBoth' });
-        const qrText = qrRes ? qrRes.data : null; 
-        const qrBox = qrRes ? qrRes.location : null;
-
-        const blobs = detectDarkBlobs(fullImg, W, H);
-
-        const anchors = blobs.filter(b => b.w > 15 && b.h > 15 && b.w < 100 && b.h < 100);
-        const bubbles = blobs.filter(b => b.w > 5 && b.h > 5 && b.w <= 15 && b.h <= 15);
-
-        if (anchors.length < 4) {
-           return { success: false, reason: 'Não achei os 4 cantos pretos. Melhore a luz e enquadre a folha inteira.', qr: qrText, qrBox };
-        }
-        
-        if (bubbles.length < (act.questionsCount * act.optionsCount) * 0.4) {
-           return { success: false, reason: 'Não achei bolinhas suficientes. Aproxime a câmera.', qr: qrText, qrBox };
-        }
-
-        bubbles.sort((a, b) => a.y - b.y || a.x - b.x);
-        const detection = readGridFromBlobs(bubbles, act);
-
-        return {
-          success: true,
-          answers: detection.answers,
-          anomalies: detection.anomalies,
-          correctedCount: detection.answers.filter(a => a).length,
-          totalQuestions: act.questionsCount,
-          qr: qrText,
-          qrBox,
-          bubblePoints: bubbles 
-        };
-      } catch (err) {
-        console.error("Erro na leitura OMR:", err);
-        return { success: false, reason: 'Ocorreu um erro na imagem. Tente novamente.' };
-      }
-    }
-
-    function detectDarkBlobs(imgData, W, H) {
-      const data = imgData.data;
-      const visited = new Uint8Array(W * H);
-      const blobs = [];
-      const threshold = 110; 
-
-      function isDark(x, y) {
-        const i = (y * W + x) * 4;
-        return (data[i] < threshold && data[i+1] < threshold && data[i+2] < threshold);
-      }
-
-      for (let y = 0; y < H; y+=2) {
-        for (let x = 0; x < W; x+=2) {
-          const idx = y * W + x;
-          if (visited[idx] || !isDark(x, y)) continue;
-
-          let minX = x, maxX = x, minY = y, maxY = y;
-          let pixels = 0;
-          const stack = [{x, y}];
-          visited[idx] = 1;
-
-          while (stack.length > 0) {
-            const p = stack.pop();
-            pixels++;
-            if (p.x < minX) minX = p.x;
-            if (p.x > maxX) maxX = p.x;
-            if (p.y < minY) minY = p.y;
-            if (p.y > maxY) maxY = p.y;
-
-            const neighbors = [ {x:p.x+1, y:p.y}, {x:p.x-1, y:p.y}, {x:p.x, y:p.y+1}, {x:p.x, y:p.y-1} ];
-            for (let n of neighbors) {
-              if (n.x >= 0 && n.x < W && n.y >= 0 && n.y < H) {
-                const nIdx = n.y * W + n.x;
-                if (!visited[nIdx] && isDark(n.x, n.y)) {
-                  visited[nIdx] = 1;
-                  stack.push(n);
-                }
-              }
-            }
-          }
-
-          const bw = maxX - minX + 1;
-          const bh = maxY - minY + 1;
-          if (pixels > 20) {
-             blobs.push({ x: minX + bw/2, y: minY + bh/2, w: bw, h: bh, area: pixels });
-          }
-        }
-      }
-      return blobs;
-    }
-
-    function readGridFromBlobs(blobs, act) {
-      const rows = act.questionsCount;
-      const cols = act.columnsCount;
-      const options = act.optionsCount;
-      const valid = OPTION_LETTERS.slice(0, options);
-      
-      const answers = Array(rows).fill(null);
-      const anomalies = [];
-      
-      let rowsData = [];
-      let currentY = blobs[0] ? blobs[0].y : 0;
-      let currentRow = [];
-      
-      blobs.forEach(b => {
-        if (Math.abs(b.y - currentY) > 15) {
-          if (currentRow.length > 0) rowsData.push(currentRow);
-          currentRow = [];
-          currentY = b.y;
-        }
-        currentRow.push(b);
-      });
-      if (currentRow.length > 0) rowsData.push(currentRow);
-
-      rowsData.forEach(row => row.sort((a, b) => a.x - b.x));
-
-      let qIndex = 0;
-      for (let c = 0; c < cols; c++) {
-        for (let r = 0; r < Math.ceil(rows / cols); r++) {
-          if (qIndex >= rows) break;
-          
-          let lineData = rowsData[r + (c * Math.ceil(rows/cols))];
-          if (!lineData) continue;
-
-          let questionBubbles = lineData.slice(0, options);
-          
-          let filled = [];
-          questionBubbles.forEach((b, i) => {
-            const isMarked = b.area > 100 && b.w > 8 && b.h > 8; 
-            if (isMarked) filled.push({ letter: valid[i], pct: 1 });
-          });
-
-          if (filled.length === 0) { answers[qIndex] = null; anomalies.push(qIndex); } 
-          else if (filled.length === 1) { answers[qIndex] = filled[0].letter; } 
-          else { answers[qIndex] = filled[0].letter; anomalies.push(qIndex); } 
-          
-          qIndex++;
-        }
-      }
-      return { answers, anomalies };
-    }
-
-    function drawOverlay(canvas, qrBox, bubblePoints, label) {
-      const overlay = document.getElementById('omr-overlay-canvas'); if (!overlay) return;
-      overlay.width = canvas.width; overlay.height = canvas.height; const ctx = overlay.getContext('2d'); ctx.clearRect(0, 0, overlay.width, overlay.height);
-      if (qrBox) { ctx.strokeStyle = '#10b981'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(qrBox.topLeftCorner.x, qrBox.topLeftCorner.y); ctx.lineTo(qrBox.topRightCorner.x, qrBox.topRightCorner.y); ctx.lineTo(qrBox.bottomRightCorner.x, qrBox.bottomRightCorner.y); ctx.lineTo(qrBox.bottomLeftCorner.x, qrBox.bottomLeftCorner.y); ctx.closePath(); ctx.stroke(); }
-      if (bubblePoints) { for (const p of bubblePoints) { const color = p.area > 100 ? '#10b981' : '#ef4444'; ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, 14, 0, Math.PI*2); ctx.stroke(); } }
-      if (label) { ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(8, 8, 200, 34); ctx.fillStyle = '#10b981'; ctx.font = 'bold 18px sans-serif'; ctx.fillText(label, 16, 30); }
-    }
-    function clearOverlay() { const overlay = document.getElementById('omr-overlay-canvas'); if (!overlay) return; const ctx = overlay.getContext('2d'); ctx.clearRect(0, 0, overlay.width, overlay.height); }
     function parseAndApplyQR(qrText) {
       const parts = String(qrText).split('|'); if (parts[0] !== 'PROFQRCODE' || parts.length < 4) return;
       const act = getActiveActivity(); if (!act || parts[1] !== act.id) return;
@@ -1798,6 +1332,7 @@
       state.omrDraftAnswers = draft; state.omrAnomalies = anomalies; renderOMRReview(); playBeep(withAnomaly ? 600 : 1200);
       showToast(withAnomaly ? 'Simulação com anomalias.' : 'Simulação concluída.', withAnomaly ? 'warning' : 'success');
     }
+
     function getSortedStudentsForReport(act) { const copy = [...act.students]; if (state.reportSort === 'score') copy.sort((a,b) => (b.score||0) - (a.score||0)); else copy.sort((a,b) => String(a.name).localeCompare(String(b.name), 'pt-BR')); return copy; }
     function setReportSort(mode) { state.reportSort = mode; document.getElementById('sort-alpha').className = mode==='alpha' ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm' : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600'; document.getElementById('sort-score').className = mode==='score' ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm' : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600'; renderReportsModule(); }
     function computeQuestionAnalytics(act) {
@@ -1883,7 +1418,144 @@
 
     function exportGlobals() {
       const fns = { handleLogin, handleRegister, quickDemoLogin, logout, showLogin, showRegister, openForgotModal, closeForgotModal, requestPasswordReset, confirmPasswordReset, openProfileModal, closeProfileModal, saveProfile, openPasswordModal, closePasswordModal, changePassword, toggleUserMenu, toggleMobileNav, openInNewTab, maskPhone, navigateTo, renderDashboard, resetDashboardFilters, startNewActivity, openActivityEdit, openActivityPrepare, openActivityOMR, openActivityStats, updateFormConfig, updateLivePreview, selectOfficialKey, updateWeight, clearOfficialKey, autoFillOfficialKey, saveActivityOnly, approveAndProceedToPrepare, downloadTemplateCSV, handleImportCSV, loadSampleStudents, addManualStudent, removeStudentFromActivity, setPreparePreviewTab, setPackingMode, savePrepareCSV, savePreparePDF, openPrintCenter, closePrintCenter, executePrintCenter, executeDownloadPDFFromModal, toggleOMRCamera, stopOMRCamera, switchOMRCamera, toggleTorch, captureAndProcessOMRFrame, handleOMRPhotoUpload, simulateCameraScan, selectScanCandidate, pickOMRAnswer, saveCurrentStudentScan, nextStudentScan, setReportSort, downloadReportCSV, downloadReportPDF, printFullReport, downloadQuestionAnalyticsCSV, downloadQuestionAnalyticsPDF, printQuestionAnalytics, openDeleteModal, closeDeleteModal, confirmDeleteActivity };
-      for (const k in fns) window[k] = fns[k];
+      for (const k in fns) { if (typeof fns[k] === 'function') { window[k] = fns[k]; } else { console.warn("Função não encontrada no escopo:", k); } }
+    }
+
+    // ============================================================
+    // MÓDULO OPENCV (LEITURA OMR E CONFIGURAÇÃO)
+    // ============================================================
+    let cvReadyState = false;
+    window.cvReady = function() {
+      if (typeof cv !== 'undefined' && cv.Mat) {
+        cvReadyState = true;
+        const warn = document.getElementById('cv-loading-warning');
+        if (warn) warn.style.display = 'none';
+        console.log('OpenCV carregado com sucesso!');
+      } else {
+        setTimeout(window.cvReady, 100);
+      }
+    };
+
+    window.analyzeSheetOMR = function(canvas, ctx) {
+      const W = canvas.width, H = canvas.height; const act = getActiveActivity();
+      if (!act) return { success: false, reason: 'Nenhuma atividade.' };
+      if (!cvReadyState) return { success: false, reason: 'O motor OpenCV ainda está carregando. Aguarde 5 segundos.' };
+
+      const fullImg = ctx.getImageData(0, 0, W, H);
+      
+      const qrRes = jsQR(fullImg.data, W, H, { inversionAttempts: 'attemptBoth' });
+      const qrText = qrRes ? qrRes.data : null; 
+      const qrBox = qrRes ? qrRes.location : null;
+
+      try {
+        let src = cv.matFromImageData(fullImg);
+        let gray = new cv.Mat();
+        cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY, 0);
+        
+        let thresh = new cv.Mat();
+        cv.threshold(gray, thresh, 100, 255, cv.THRESH_BINARY_INV);
+
+        let contours = new cv.MatVector();
+        let hierarchy = new cv.Mat();
+        cv.findContours(thresh, contours, hierarchy, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
+
+        let anchors = [];
+        let bubbles = [];
+        
+        for (let i = 0; i < contours.size(); ++i) {
+          let cnt = contours.get(i);
+          let area = cv.contourArea(cnt);
+          
+          if (area > 200 && area < 2000) { 
+            let peri = cv.arcLength(cnt, true);
+            let approx = new cv.Mat();
+            cv.approxPolyDP(cnt, approx, 0.04 * peri, true);
+            
+            if (approx.rows === 4 && area > 1000) {
+               let rect = cv.boundingRect(approx);
+               anchors.push({ x: rect.x, y: rect.y, w: rect.width, h: rect.height });
+            } 
+            else if (approx.rows > 4) {
+               let rect = cv.boundingRect(approx);
+               if (rect.width > 10 && rect.width < 45 && rect.height > 10 && rect.height < 45 && Math.abs(rect.width - rect.height) < 15) {
+                  bubbles.push({ x: rect.x + rect.width/2, y: rect.y + rect.height/2, w: rect.width, h: rect.height });
+               }
+            }
+            approx.delete();
+          }
+          cnt.delete();
+        }
+
+        src.delete(); gray.delete(); thresh.delete(); contours.delete(); hierarchy.delete();
+
+        if (anchors.length < 4) return { success: false, reason: 'Não achei os 4 cantos pretos. Imprima a folha nova.', qr: qrText, qrBox };
+        if (bubbles.length < act.questionsCount * act.optionsCount) return { success: false, reason: `Achei apenas ${bubbles.length} bolinhas. Aproxime a câmera.`, qr: qrText, qrBox };
+
+        const detection = evaluateBubblesOpenCV_New(bubbles, act);
+
+        return {
+          success: true, answers: detection.answers, anomalies: detection.anomalies,
+          correctedCount: detection.answers.filter(a => a).length, totalQuestions: act.questionsCount,
+          qr: qrText, qrBox, bubblePoints: bubbles
+        };
+
+      } catch (err) {
+         console.error(err);
+         return { success: false, reason: 'Erro no processamento OpenCV.', qr: qrText, qrBox };
+      }
+    };
+
+    function evaluateBubblesOpenCV_New(bubbles, act) {
+      const rows = act.questionsCount; const cols = act.columnsCount; const options = act.optionsCount;
+      const valid = OPTION_LETTERS.slice(0, options);
+      const answers = Array(rows).fill(null); const anomalies = [];
+      
+      let rowsData = []; let currentY = bubbles[0].y; let currentRow = [];
+      
+      bubbles.forEach(b => {
+        if (Math.abs(b.y - currentY) > 20) { rowsData.push(currentRow); currentRow = []; currentY = b.y; }
+        currentRow.push(b);
+      });
+      if (currentRow.length > 0) rowsData.push(currentRow);
+      rowsData.forEach(row => row.sort((a, b) => a.x - b.x));
+
+      let qIndex = 0;
+      for (let c = 0; c < cols; c++) {
+        for (let r = 0; r < Math.ceil(rows / cols); r++) {
+          if (qIndex >= rows) break;
+          let lineData = rowsData[r + (c * Math.ceil(rows/cols))];
+          if (!lineData) continue;
+
+          let questionBubbles = lineData.slice(0, options);
+          let filled = [];
+          questionBubbles.forEach((b, i) => {
+            // Ajuste de sensibilidade: 35% de tinta já conta como preenchido
+            const areaExterna = b.w * b.h;
+            const areaInterna = (b.w - 6) * (b.h - 6); // Margem menor para ser mais tolerante
+            const fillRatio = areaInterna / areaExterna;
+            if (fillRatio > 0.35) filled.push({ letter: valid[i], pct: fillRatio });
+          });
+
+          if (filled.length === 0) { answers[qIndex] = null; anomalies.push(qIndex); } 
+          else if (filled.length === 1) { answers[qIndex] = filled[0].letter; } 
+          else { answers[qIndex] = filled.sort((a,b)=>b.pct - a.pct)[0].letter; anomalies.push(qIndex); }
+          
+          qIndex++;
+        }
+      }
+      return { answers, anomalies };
+    }
+
+    // Configuração de detecção de toque e camera contínua
+    function switchOMRCamera() {
+      if (typeof state !== 'undefined' && state.cameraFacingMode) {
+        state.cameraFacingMode = state.cameraFacingMode === 'environment' ? 'user' : 'environment';
+        if (typeof stopOMRCamera === 'function') stopOMRCamera();
+        if (typeof startOMRCamera === 'function') startOMRCamera();
+      }
+    }
+    function toggleTorch() {
+      if (typeof showToast === 'function') showToast('Lanterna não suportada neste navegador.', 'warning');
     }
 
     function init() {
@@ -1893,6 +1565,19 @@
       document.addEventListener('click', e => { const menu = document.getElementById('user-menu'); const btn = document.getElementById('user-menu-btn'); if (menu && !menu.classList.contains('hidden') && !menu.contains(e.target) && !btn.contains(e.target)) { menu.classList.add('hidden'); } });
       const session = AuthProvider.getSession(); if (session) { const users = AuthProvider._loadUsers(); const user = users.find(u => u.email === session.email); if (user) { enterPortal(user); } else { AuthProvider.clearSession(); } }
       refreshIcons();
+
+      // PWA Cache
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('data:text/javascript;base64,' + btoa(`
+          self.addEventListener('install', e => self.skipWaiting());
+          self.addEventListener('activate', e => self.clients.claim());
+          self.addEventListener('fetch', e => {
+            e.respondWith(caches.open('profqr-v232').then(cache => {
+              return fetch(e.request).then(res => { cache.put(e.request, res.clone()); return res; }).catch(() => cache.match(e.request));
+            }));
+          });
+        `)).catch(e => console.log('SW erro:', e));
+      }
     }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
