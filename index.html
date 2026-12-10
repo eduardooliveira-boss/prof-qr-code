@@ -216,36 +216,163 @@
     </div>
   </div>
 
+    <!-- CSS EXCLUSIVO DA TELA DE LOGIN ANIMADA -->
+  <style>
+    /* Animação do Laser descendo */
+    @keyframes scannerLine {
+      0% { transform: translateY(0); opacity: 0.8; }
+      50% { transform: translateY(180px); opacity: 1; }
+      100% { transform: translateY(0); opacity: 0.8; }
+    }
+    
+    /* Animação das bolinhas sendo preenchidas */
+    @keyframes fillBubble1 { 
+      0%, 20%, 100% { fill: transparent; } 
+      40%, 80% { fill: #10b981; } 
+    }
+    @keyframes fillBubble2 { 
+      0%, 40%, 100% { fill: transparent; } 
+      60%, 80% { fill: #10b981; } 
+    }
+    @keyframes fillBubble3 { 
+      0%, 10%, 100% { fill: transparent; } 
+      30%, 80% { fill: #10b981; } 
+    }
+
+    /* Efeito flutuante para o mockup */
+    @keyframes floatMockup {
+      0%, 100% { transform: translateY(0) rotate(-2deg); }
+      50% { transform: translateY(-10px) rotate(0deg); }
+    }
+
+    .scanner-laser {
+      animation: scannerLine 3s ease-in-out infinite;
+    }
+    .bubble-anim-1 { animation: fillBubble1 3s ease-in-out infinite; }
+    .bubble-anim-2 { animation: fillBubble2 3s ease-in-out infinite; }
+    .bubble-anim-3 { animation: fillBubble3 3s ease-in-out infinite; }
+    
+    .mockup-float {
+      animation: floatMockup 6s ease-in-out infinite;
+    }
+
+    /* Efeito de digitação no título */
+    @keyframes typewriter {
+      from { width: 0; }
+      to { width: 100%; }
+    }
+    .typewriter-text {
+      overflow: hidden;
+      white-space: nowrap;
+      animation: typewriter 2s steps(30) 1s forwards;
+      width: 0;
+    }
+  </style>
+
+  <!-- TELA DE LOGIN v2.3.3 -->
   <div id="view-login" class="min-h-screen flex flex-col lg:flex-row w-full">
+    
+    <!-- Lado Esquerdo: Animação do Scanner -->
     <div class="lg:w-1/2 bg-gradient-to-br from-navy-900 via-navy-800 to-slate-900 text-white p-6 sm:p-10 lg:p-14 flex flex-col justify-between relative overflow-hidden">
+      
+      <!-- Efeitos de luz de fundo -->
       <div class="absolute -right-24 -top-24 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl"></div>
+      <div class="absolute -left-24 -bottom-24 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl"></div>
+
+      <!-- Topo: Logo e Versão -->
       <div class="relative z-10 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
-          <div class="w-11 h-11 rounded-xl bg-emerald-500 flex items-center justify-center shadow-lg"><i data-lucide="qr-code" class="w-6 h-6 text-white"></i></div>
+          <div class="w-11 h-11 rounded-xl bg-emerald-500 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+            <i data-lucide="qr-code" class="w-6 h-6 text-white"></i>
+          </div>
           <div>
-            <span class="font-extrabold text-xl">Prof <span class="text-emerald-400">Qr Code</span></span>
+            <span class="font-extrabold text-xl tracking-tight">Prof <span class="text-emerald-400">Qr Code</span></span>
             <span class="block text-[11px] uppercase tracking-widest text-slate-400">Avaliação & Leitura Óptica</span>
           </div>
         </div>
         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-emerald-300 font-mono text-xs font-bold">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> v2.3.2
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> v2.3.3
         </span>
       </div>
-      <div class="relative z-10 my-8 max-w-lg">
-        <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold leading-tight">Corrija gabaritos físicos pela câmera com OMR real.</h1>
-        <p class="text-slate-300 mt-3 text-sm sm:text-base">Gere folhas A4 com QR único, escaneie pela câmera com correção de perspectiva e análise por questão.</p>
-        <div class="grid grid-cols-3 gap-4 mt-6 pt-6 border-t border-white/10">
-          <div><p class="text-2xl font-bold text-emerald-400">OMR</p><p class="text-xs text-slate-400 mt-0.5">Leitura real</p></div>
-          <div><p class="text-2xl font-bold">A4</p><p class="text-xs text-slate-400 mt-0.5">Retrato</p></div>
-          <div><p class="text-2xl font-bold text-emerald-400">100%</p><p class="text-xs text-slate-400 mt-0.5">Por questão</p></div>
+
+      <!-- Centro: Mockup Animado do Scanner -->
+      <div class="relative z-10 my-8 lg:my-0 flex flex-col items-center justify-center w-full">
+        <!-- Texto de impacto -->
+        <div class="text-center mb-8">
+          <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold leading-tight">
+            <span class="typewriter-text inline-block border-r-2 border-emerald-400 pr-1">Corrija provas em segundos.</span>
+          </h1>
+          <p class="text-slate-300 mt-3 text-sm sm:text-base max-w-md mx-auto">Gere folhas A4 com QR único, escaneie pela câmera com correção de perspectiva e análise por questão.</p>
+        </div>
+
+        <!-- Mockup SVG Interativo -->
+        <div class="mockup-float relative w-full max-w-sm bg-white rounded-2xl shadow-2xl p-6 border border-slate-700/50 overflow-hidden" style="transform-style: preserve-3d;">
+          <!-- Cabeçalho fake do papel -->
+          <div class="flex justify-between items-center border-b border-slate-200 pb-3 mb-4">
+            <div>
+              <div class="text-[8px] font-bold text-emerald-600 uppercase">Prof Qr Code</div>
+              <div class="text-xs font-bold text-slate-800">Avaliação Bimestral</div>
+            </div>
+            <div class="w-8 h-8 bg-slate-900 rounded-sm flex items-center justify-center">
+              <i data-lucide="qr-code" class="w-6 h-6 text-white"></i>
+            </div>
+          </div>
+
+          <!-- Grade de bolinhas -->
+          <div class="space-y-4 relative">
+            <!-- Linha do Laser -->
+            <div class="scanner-laser absolute top-0 left-0 w-full h-1 bg-emerald-500 shadow-[0_0_15px_#10b981] z-20"></div>
+            
+            <!-- Simulação de 3 questões -->
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-mono font-bold text-slate-400">01</span>
+              <div class="flex gap-2">
+                <svg width="16" height="16" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="#475569" stroke-width="2" fill="transparent" class="bubble-anim-1" /></svg>
+                <svg width="16" height="16" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="#475569" stroke-width="2" fill="transparent" /></svg>
+                <svg width="16" height="16" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="#475569" stroke-width="2" fill="transparent" /></svg>
+                <svg width="16" height="16" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="#475569" stroke-width="2" fill="transparent" /></svg>
+                <svg width="16" height="16" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="#475569" stroke-width="2" fill="transparent" /></svg>
+              </div>
+            </div>
+            
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-mono font-bold text-slate-400">02</span>
+              <div class="flex gap-2">
+                <svg width="16" height="16" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="#475569" stroke-width="2" fill="transparent" /></svg>
+                <svg width="16" height="16" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="#475569" stroke-width="2" fill="transparent" class="bubble-anim-2" /></svg>
+                <svg width="16" height="16" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="#475569" stroke-width="2" fill="transparent" /></svg>
+                <svg width="16" height="16" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="#475569" stroke-width="2" fill="transparent" /></svg>
+                <svg width="16" height="16" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="#475569" stroke-width="2" fill="transparent" /></svg>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-mono font-bold text-slate-400">03</span>
+              <div class="flex gap-2">
+                <svg width="16" height="16" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="#475569" stroke-width="2" fill="transparent" /></svg>
+                <svg width="16" height="16" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="#475569" stroke-width="2" fill="transparent" /></svg>
+                <svg width="16" height="16" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="#475569" stroke-width="2" fill="transparent" class="bubble-anim-3" /></svg>
+                <svg width="16" height="16" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="#475569" stroke-width="2" fill="transparent" /></svg>
+                <svg width="16" height="16" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="#475569" stroke-width="2" fill="transparent" /></svg>
+              </div>
+            </div>
+          </div>
+
+          <!-- Badge flutuante verde -->
+          <div class="absolute bottom-4 right-4 bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-1 rounded-md border border-emerald-300 flex items-center gap-1 shadow-sm">
+            <i data-lucide="check-circle" class="w-3 h-3"></i> Leitura: 3/3
+          </div>
         </div>
       </div>
+
+      <!-- Rodapé -->
       <div class="relative z-10 pt-4 border-t border-white/10 flex justify-between text-xs text-slate-300">
         <span><strong>Prof. Eduardo Oliveira</strong> — em fase de testes</span>
-        <span class="font-mono text-emerald-400">v2.3.2</span>
+        <span class="font-mono text-emerald-400">v2.3.3</span>
       </div>
     </div>
 
+    <!-- Lado Direito: Formulário -->
     <div class="lg:w-1/2 flex justify-center items-center p-6 sm:p-12 bg-white">
       <div class="w-full max-w-md">
         <h2 class="text-2xl font-bold text-slate-900 mb-1">Acesso ao Portal Docente</h2>
@@ -264,22 +391,22 @@
           <div>
             <div class="flex justify-between mb-1.5">
               <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600">Senha</label>
-              <button type="button" onclick="openForgotModal()" class="text-xs font-semibold text-navy-700 hover:text-emerald-600">Esqueci</button>
+              <button type="button" onclick="openForgotModal()" class="text-xs font-semibold text-navy-700 hover:text-emerald-600 transition-colors">Esqueci</button>
             </div>
             <input type="password" id="login-password" autocomplete="current-password" placeholder="••••••••" class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-navy-700 outline-none text-sm" />
           </div>
-          <button type="submit" class="w-full py-3 rounded-xl bg-navy-800 hover:bg-navy-900 text-white font-semibold text-sm flex items-center justify-center gap-2">Entrar <i data-lucide="arrow-right" class="w-4 h-4"></i></button>
+          <button type="submit" class="w-full py-3 rounded-xl bg-navy-800 hover:bg-navy-900 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-lg shadow-navy-900/20 transition-all transform hover:-translate-y-0.5">Entrar no Painel <i data-lucide="arrow-right" class="w-4 h-4"></i></button>
         </form>
 
         <div class="relative my-6"><div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-200"></div></div><div class="relative flex justify-center text-xs uppercase"><span class="bg-white px-3 text-slate-400 font-medium">ou</span></div></div>
 
-        <button type="button" onclick="showRegister()" class="w-full py-3 rounded-xl border-2 border-emerald-500 text-emerald-700 hover:bg-emerald-50 font-semibold text-sm flex items-center justify-center gap-2"><i data-lucide="user-plus" class="w-4 h-4"></i> Criar Conta</button>
+        <button type="button" onclick="showRegister()" class="w-full py-3 rounded-xl border-2 border-emerald-500 text-emerald-700 hover:bg-emerald-50 font-semibold text-sm flex items-center justify-center gap-2 transition-colors"><i data-lucide="user-plus" class="w-4 h-4"></i> Criar Conta</button>
 
         <div class="mt-4">
-          <button type="button" onclick="quickDemoLogin()" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs flex items-center justify-center gap-2"><i data-lucide="zap" class="w-3.5 h-3.5"></i> Acesso Rápido (Demonstração)</button>
+          <button type="button" onclick="quickDemoLogin()" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs flex items-center justify-center gap-2 transition-colors"><i data-lucide="zap" class="w-3.5 h-3.5 text-amber-500"></i> Acesso Rápido (Demonstração)</button>
         </div>
 
-        <p class="mt-6 text-center text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-3">Prof Qr Code v2.3.2 • <strong>Protótipo</strong> — autenticação client-side, não use senhas reais</p>
+        <p class="mt-6 text-center text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-3">Prof Qr Code v2.3.3 • <strong>Protótipo</strong> — autenticação client-side, não use senhas reais</p>
       </div>
     </div>
   </div>
