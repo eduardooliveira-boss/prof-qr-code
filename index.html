@@ -215,7 +215,6 @@
     </div>
   </div>
 
-  <!-- ============ LOGIN ============ -->
   <div id="view-login" class="min-h-screen flex flex-col lg:flex-row w-full">
     <div class="lg:w-1/2 bg-gradient-to-br from-navy-900 via-navy-800 to-slate-900 text-white p-6 sm:p-10 lg:p-14 flex flex-col justify-between relative overflow-hidden">
       <div class="absolute -right-24 -top-24 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl"></div>
@@ -284,7 +283,6 @@
     </div>
   </div>
 
-  <!-- ============ CADASTRO ============ -->
   <div id="view-register" class="hidden min-h-screen flex flex-col lg:flex-row w-full">
     <div class="lg:w-1/2 bg-gradient-to-br from-navy-900 via-navy-800 to-slate-900 text-white p-6 sm:p-10 lg:p-14 flex flex-col justify-between relative overflow-hidden">
       <div class="absolute -right-24 -top-24 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl"></div>
@@ -363,7 +361,6 @@
     </div>
   </div>
 
-  <!-- ============ APP SHELL ============ -->
   <div id="app-shell" class="hidden flex-col min-h-screen w-full">
     <header class="bg-navy-900 text-white border-b border-navy-800 sticky top-0 z-30 no-print w-full">
       <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 sm:h-16 flex items-center justify-between gap-2">
@@ -571,7 +568,6 @@
         </div>
       </section>
 
-      <!-- M5: OMR v2.3.0 -->
       <section id="module-omr" class="hidden space-y-6 fade-in">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
@@ -580,8 +576,8 @@
             <p class="text-xs sm:text-sm text-slate-500">QR Code + bolinhas com correção de perspectiva.</p>
           </div>
           <button onclick="stopOMRCamera(); navigateTo('reports')" class="px-4 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-900 text-white text-sm font-semibold flex items-center gap-2">Ver Relatórios <i data-lucide="bar-chart-3" class="w-4 h-4"></i></button>
-     
-	</div>
+        </div>
+
         <div id="omr-embed-warning" class="hidden p-4 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
           <div class="flex items-start gap-3">
             <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i>
@@ -693,7 +689,6 @@
         </div>
       </section>
 
-      <!-- M6 -->
       <section id="module-reports" class="hidden space-y-6 fade-in">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 no-print">
           <div>
@@ -768,9 +763,6 @@
     </footer>
   </div>
 
-  <!-- ============================================================
-       JAVASCRIPT v2.3.0 (CÂMERA E LEITURA CORRIGIDAS)
-       ============================================================ -->
   <script>
   (function () {
     'use strict';
@@ -875,13 +867,8 @@
         delete resets[email.toLowerCase()];
         localStorage.setItem(RESET_KEY, JSON.stringify(resets));
       },
-      createSession: function (user) {
-        const session = { email: user.email, expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000 };
-        localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-      },
-      getSession: function () {
-        try { const raw = localStorage.getItem(SESSION_KEY); if (!raw) return null; const s = JSON.parse(raw); if (s.expiresAt < Date.now()) { localStorage.removeItem(SESSION_KEY); return null; } return s; } catch (e) { return null; }
-      },
+      createSession: function (user) { localStorage.setItem(SESSION_KEY, JSON.stringify({ email: user.email, expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000 })); },
+      getSession: function () { try { const raw = localStorage.getItem(SESSION_KEY); if (!raw) return null; const s = JSON.parse(raw); if (s.expiresAt < Date.now()) { localStorage.removeItem(SESSION_KEY); return null; } return s; } catch (e) { return null; } },
       clearSession: function () { localStorage.removeItem(SESSION_KEY); },
       _loadUsers: function () { try { return JSON.parse(localStorage.getItem(USER_KEY) || '[]'); } catch (e) { return []; } },
       _loadResets: function () { try { return JSON.parse(localStorage.getItem(RESET_KEY) || '{}'); } catch (e) { return {}; } }
@@ -889,11 +876,7 @@
 
     function bytesToHex(bytes) { return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join(''); }
     function hexToBytes(hex) { const arr = new Uint8Array(hex.length / 2); for (let i = 0; i < arr.length; i++) arr[i] = parseInt(hex.substr(i * 2, 2), 16); return arr; }
-    function validatePassword(pwd) {
-      if (pwd.length < 8) throw new Error('Senha deve ter ao menos 8 caracteres.');
-      if (!/[A-Z]/.test(pwd)) throw new Error('Senha deve ter ao menos 1 letra maiúscula.');
-      if (!/[0-9]/.test(pwd)) throw new Error('Senha deve ter ao menos 1 número.');
-    }
+    function validatePassword(pwd) { if (pwd.length < 8) throw new Error('Senha deve ter ao menos 8 caracteres.'); if (!/[A-Z]/.test(pwd)) throw new Error('Senha deve ter ao menos 1 letra maiúscula.'); if (!/[0-9]/.test(pwd)) throw new Error('Senha deve ter ao menos 1 número.'); }
 
     function persistState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.activities)); } catch (e) {} }
     function loadState() { try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) { const p = JSON.parse(raw); if (Array.isArray(p) && p.length) return p; } } catch (e) {} return null; }
@@ -911,30 +894,12 @@
       setTimeout(() => { el.style.opacity='0'; el.style.transition='opacity .25s'; setTimeout(()=>el.remove(), 260); }, 3200);
     }
     function playBeep(freq) {
-      try {
-        const Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return;
-        const ctx = new Ctx(); const osc = ctx.createOscillator(); const g = ctx.createGain();
-        osc.type = 'sine'; osc.frequency.value = freq || 880;
-        g.gain.value = 0.07; g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.16);
-        osc.connect(g); g.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + 0.17);
-      } catch(e) {}
+      try { const Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return; const ctx = new Ctx(); const osc = ctx.createOscillator(); const g = ctx.createGain(); osc.type = 'sine'; osc.frequency.value = freq || 880; g.gain.value = 0.07; g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.16); osc.connect(g); g.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + 0.17); } catch(e) {}
     }
     function triggerFileDownload(filename, content, mime) {
-      try {
-        const blob = new Blob([content], { type: mime || 'text/plain;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a'); a.href = url; a.download = filename; a.style.display = 'none';
-        document.body.appendChild(a); a.click(); document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 5000);
-      } catch (e) { showToast('Falha ao gerar arquivo.', 'error'); }
+      try { const blob = new Blob([content], { type: mime || 'text/plain;charset=utf-8;' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = filename; a.style.display = 'none'; document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(() => URL.revokeObjectURL(url), 5000); } catch (e) { showToast('Falha ao gerar arquivo.', 'error'); }
     }
-    function maskPhone(input) {
-      let v = input.value.replace(/\D/g, '').slice(0, 11);
-      if (v.length > 6) v = `(${v.slice(0,2)}) ${v.slice(2, v.length-4)}-${v.slice(-4)}`;
-      else if (v.length > 2) v = `(${v.slice(0,2)}) ${v.slice(2)}`;
-      else if (v.length > 0) v = `(${v}`;
-      input.value = v;
-    }
+    function maskPhone(input) { let v = input.value.replace(/\D/g, '').slice(0, 11); if (v.length > 6) v = `(${v.slice(0,2)}) ${v.slice(2, v.length-4)}-${v.slice(-4)}`; else if (v.length > 2) v = `(${v.slice(0,2)}) ${v.slice(2)}`; else if (v.length > 0) v = `(${v}`; input.value = v; }
 
     function getActiveActivity() {
       if (!state.activities.length) return null;
@@ -957,12 +922,7 @@
     }
 
     function createQRDataURL(text, size) {
-      try {
-        if (typeof window.QRCode === 'undefined') return null;
-        const div = document.createElement('div');
-        new window.QRCode(div, { text, width:size, height:size, colorDark:'#0f172a', colorLight:'#ffffff', correctLevel: window.QRCode.CorrectLevel.M });
-        const cv = div.querySelector('canvas'); return cv ? cv.toDataURL('image/png') : null;
-      } catch (e) { return null; }
+      try { if (typeof window.QRCode === 'undefined') return null; const div = document.createElement('div'); new window.QRCode(div, { text, width:size, height:size, colorDark:'#0f172a', colorLight:'#ffffff', correctLevel: window.QRCode.CorrectLevel.M }); const cv = div.querySelector('canvas'); return cv ? cv.toDataURL('image/png') : null; } catch (e) { return null; }
     }
     function generateQRHTML(text, size) {
       const url = createQRDataURL(text, Math.max(96, size * 2));
@@ -982,206 +942,101 @@
 
     function showRegister() { document.getElementById('view-login').classList.add('hidden'); document.getElementById('view-register').classList.remove('hidden'); refreshIcons(); }
     function showLogin() { document.getElementById('view-register').classList.add('hidden'); document.getElementById('view-login').classList.remove('hidden'); refreshIcons(); }
-
     async function handleLogin(e) {
       if (e) e.preventDefault();
-      const email = (document.getElementById('login-email').value || '').trim();
-      const pass = (document.getElementById('login-password').value || '').trim();
-      const alert = document.getElementById('login-error-alert');
-      const msg = document.getElementById('login-error-msg');
-      try { alert.classList.add('hidden'); const user = await AuthProvider.login(email, pass); AuthProvider.createSession(user); enterPortal(user); } 
-      catch (err) { msg.textContent = err.message; alert.classList.remove('hidden'); }
+      const email = (document.getElementById('login-email').value || '').trim(); const pass = (document.getElementById('login-password').value || '').trim();
+      const alert = document.getElementById('login-error-alert'); const msg = document.getElementById('login-error-msg');
+      try { alert.classList.add('hidden'); const user = await AuthProvider.login(email, pass); AuthProvider.createSession(user); enterPortal(user); } catch (err) { msg.textContent = err.message; alert.classList.remove('hidden'); }
     }
-
     async function handleRegister(e) {
       if (e) e.preventDefault();
       const errEl = document.getElementById('register-error-alert');
       try {
-        const name = document.getElementById('reg-name').value.trim();
-        const email = document.getElementById('reg-email').value.trim();
-        const phone = document.getElementById('reg-phone').value.trim();
-        const school = document.getElementById('reg-school').value.trim();
-        const subjects = document.getElementById('reg-subjects').value.trim();
-        const contactPref = document.querySelector('input[name="reg-contact-pref"]:checked').value;
-        const pwd = document.getElementById('reg-password').value;
-        const pwd2 = document.getElementById('reg-password-confirm').value;
+        const name = document.getElementById('reg-name').value.trim(); const email = document.getElementById('reg-email').value.trim(); const phone = document.getElementById('reg-phone').value.trim(); const school = document.getElementById('reg-school').value.trim(); const subjects = document.getElementById('reg-subjects').value.trim();
+        const contactPref = document.querySelector('input[name="reg-contact-pref"]:checked').value; const pwd = document.getElementById('reg-password').value; const pwd2 = document.getElementById('reg-password-confirm').value;
         if (!document.getElementById('reg-terms').checked) throw new Error('Você precisa aceitar os termos.');
         if (pwd !== pwd2) throw new Error('Senhas não conferem.');
         const user = await AuthProvider.register({ name, email, phone, school, subjects, contactPreference: contactPref, role: 'professor' }, pwd);
-        AuthProvider.createSession(user);
-        showToast(`Conta criada! Bem-vindo(a), ${name}.`, 'success'); enterPortal(user);
+        AuthProvider.createSession(user); showToast(`Conta criada! Bem-vindo(a), ${name}.`, 'success'); enterPortal(user);
       } catch (err) { errEl.textContent = err.message; errEl.classList.remove('hidden'); }
     }
-
     function quickDemoLogin() {
       const demo = { name: 'Prof. Eduardo Oliveira (Demo)', email: 'demo@profqrcode.local', school: 'Escola Demo', role: 'professor', isDemo: true };
-      try {
-        state.user = demo; 
-        enterPortal(demo);
-      } catch (e) {
-        console.error(e);
-        alert('Erro no login demo: ' + e.message);
-      }
+      try { state.user = demo; enterPortal(demo); } catch (e) { console.error(e); alert('Erro no login demo: ' + e.message); }
     }
-
     function enterPortal(user) {
       try {
-        state.user = user;
-        document.getElementById('header-user-name').textContent = user.name;
-        
-        let initials = '??';
-        if (user && user.name) {
-          const parts = user.name.trim().split(' ').filter(p => p.length > 0);
-          initials = parts.map(p => p[0]).slice(0,2).join('').toUpperCase();
-        }
-        
+        state.user = user; document.getElementById('header-user-name').textContent = user.name;
+        let initials = '??'; if (user && user.name) { const parts = user.name.trim().split(' ').filter(p => p.length > 0); initials = parts.map(p => p[0]).slice(0,2).join('').toUpperCase(); }
         document.getElementById('header-user-avatar').textContent = initials;
-        document.getElementById('view-login').classList.add('hidden');
-        document.getElementById('view-register').classList.add('hidden');
-        
-        const shell = document.getElementById('app-shell');
-        shell.classList.remove('hidden'); 
-        shell.classList.add('flex');
-        
-        // Pequeno delay para garantir que o DOM atualizou
-        setTimeout(() => {
-          navigateTo('dashboard');
-          showToast(`Bem-vindo(a), ${user.name}!`, 'success');
-        }, 50);
-        
-      } catch (e) {
-        console.error('Erro no enterPortal:', e);
-        alert('Ocorreu um erro ao entrar. Recarregue a página.');
-      }
+        document.getElementById('view-login').classList.add('hidden'); document.getElementById('view-register').classList.add('hidden');
+        const shell = document.getElementById('app-shell'); shell.classList.remove('hidden'); shell.classList.add('flex');
+        setTimeout(() => { navigateTo('dashboard'); showToast(`Bem-vindo(a), ${user.name}!`, 'success'); }, 50);
+      } catch (e) { console.error('Erro no enterPortal:', e); alert('Ocorreu um erro ao entrar. Recarregue a página.'); }
     }
+    function logout() { stopOMRCamera(); AuthProvider.clearSession(); state.user = null; document.getElementById('app-shell').classList.add('hidden'); document.getElementById('app-shell').classList.remove('flex'); document.getElementById('view-login').classList.remove('hidden'); document.getElementById('user-menu').classList.add('hidden'); refreshIcons(); }
 
-    function logout() {
-      stopOMRCamera(); AuthProvider.clearSession(); state.user = null;
-      document.getElementById('app-shell').classList.add('hidden'); document.getElementById('app-shell').classList.remove('flex');
-      document.getElementById('view-login').classList.remove('hidden');
-      document.getElementById('user-menu').classList.add('hidden'); refreshIcons();
-    }
-
-    function openProfileModal() {
-      if (!state.user || state.user.isDemo) { showToast('Faça cadastro real para editar perfil.', 'info'); return; }
-      document.getElementById('profile-name').value = state.user.name || '';
-      document.getElementById('profile-email').value = state.user.email || '';
-      document.getElementById('profile-phone').value = state.user.phone || '';
-      document.getElementById('profile-school').value = state.user.school || '';
-      document.getElementById('profile-subjects').value = state.user.subjects || '';
-      const pref = state.user.contactPreference || 'email';
-      document.querySelectorAll('input[name="profile-contact-pref"]').forEach(r => r.checked = r.value === pref);
-      document.getElementById('profile-modal').classList.remove('hidden');
-      document.getElementById('profile-modal').classList.add('flex');
-      document.getElementById('user-menu').classList.add('hidden'); refreshIcons();
-    }
+    function openProfileModal() { if (!state.user || state.user.isDemo) { showToast('Faça cadastro real para editar perfil.', 'info'); return; } document.getElementById('profile-name').value = state.user.name || ''; document.getElementById('profile-email').value = state.user.email || ''; document.getElementById('profile-phone').value = state.user.phone || ''; document.getElementById('profile-school').value = state.user.school || ''; document.getElementById('profile-subjects').value = state.user.subjects || ''; const pref = state.user.contactPreference || 'email'; document.querySelectorAll('input[name="profile-contact-pref"]').forEach(r => r.checked = r.value === pref); document.getElementById('profile-modal').classList.remove('hidden'); document.getElementById('profile-modal').classList.add('flex'); document.getElementById('user-menu').classList.add('hidden'); refreshIcons(); }
     function closeProfileModal() { const m = document.getElementById('profile-modal'); m.classList.add('hidden'); m.classList.remove('flex'); }
     function saveProfile(e) {
       if (e) e.preventDefault();
       try {
         const data = { name: document.getElementById('profile-name').value.trim(), phone: document.getElementById('profile-phone').value.trim(), school: document.getElementById('profile-school').value.trim(), subjects: document.getElementById('profile-subjects').value.trim(), contactPreference: document.querySelector('input[name="profile-contact-pref"]:checked').value };
-        const updated = AuthProvider.updateProfile(state.user.email, data);
-        state.user = updated;
-        document.getElementById('header-user-name').textContent = updated.name;
-        document.getElementById('header-user-avatar').textContent = updated.name.split(' ').map(p => p[0]).slice(0,2).join('').toUpperCase();
-        closeProfileModal(); showToast('Perfil atualizado!', 'success');
+        const updated = AuthProvider.updateProfile(state.user.email, data); state.user = updated; document.getElementById('header-user-name').textContent = updated.name; document.getElementById('header-user-avatar').textContent = updated.name.split(' ').map(p => p[0]).slice(0,2).join('').toUpperCase(); closeProfileModal(); showToast('Perfil atualizado!', 'success');
       } catch (err) { showToast(err.message, 'error'); }
     }
-
-    function openPasswordModal() {
-      if (!state.user || state.user.isDemo) { showToast('Faça cadastro real para alterar senha.', 'info'); return; }
-      document.getElementById('password-modal').classList.remove('hidden');
-      document.getElementById('password-modal').classList.add('flex');
-      document.getElementById('user-menu').classList.add('hidden'); refreshIcons();
-    }
+    function openPasswordModal() { if (!state.user || state.user.isDemo) { showToast('Faça cadastro real para alterar senha.', 'info'); return; } document.getElementById('password-modal').classList.remove('hidden'); document.getElementById('password-modal').classList.add('flex'); document.getElementById('user-menu').classList.add('hidden'); refreshIcons(); }
     function closePasswordModal() { const m = document.getElementById('password-modal'); m.classList.add('hidden'); m.classList.remove('flex'); }
     async function changePassword(e) {
       if (e) e.preventDefault();
       try {
-        const cur = document.getElementById('pwd-current').value;
-        const nw = document.getElementById('pwd-new').value;
-        const cf = document.getElementById('pwd-confirm').value;
+        const cur = document.getElementById('pwd-current').value; const nw = document.getElementById('pwd-new').value; const cf = document.getElementById('pwd-confirm').value;
         if (nw !== cf) throw new Error('Senhas não conferem.');
-        await AuthProvider.changePassword(state.user.email, cur, nw);
-        closePasswordModal();
-        document.getElementById('pwd-current').value = ''; document.getElementById('pwd-new').value = ''; document.getElementById('pwd-confirm').value = '';
-        showToast('Senha alterada!', 'success');
+        await AuthProvider.changePassword(state.user.email, cur, nw); closePasswordModal(); document.getElementById('pwd-current').value = ''; document.getElementById('pwd-new').value = ''; document.getElementById('pwd-confirm').value = ''; showToast('Senha alterada!', 'success');
       } catch (err) { showToast(err.message, 'error'); }
     }
-
     function openForgotModal() { document.getElementById('forgot-step-1').classList.remove('hidden'); document.getElementById('forgot-step-2').classList.add('hidden'); document.getElementById('forgot-modal').classList.remove('hidden'); document.getElementById('forgot-modal').classList.add('flex'); refreshIcons(); }
     function closeForgotModal() { const m = document.getElementById('forgot-modal'); m.classList.add('hidden'); m.classList.remove('flex'); }
     function requestPasswordReset(e) {
       if (e) e.preventDefault();
-      try {
-        const email = document.getElementById('forgot-email').value.trim();
-        const token = AuthProvider.createResetToken(email);
-        document.getElementById('forgot-token-display').textContent = token;
-        document.getElementById('reset-token-input').value = ''; document.getElementById('reset-new-password').value = '';
-        document.getElementById('forgot-step-1').classList.add('hidden'); document.getElementById('forgot-step-2').classList.remove('hidden');
-      } catch (err) { showToast(err.message, 'error'); }
+      try { const email = document.getElementById('forgot-email').value.trim(); const token = AuthProvider.createResetToken(email); document.getElementById('forgot-token-display').textContent = token; document.getElementById('reset-token-input').value = ''; document.getElementById('reset-new-password').value = ''; document.getElementById('forgot-step-1').classList.add('hidden'); document.getElementById('forgot-step-2').classList.remove('hidden'); } catch (err) { showToast(err.message, 'error'); }
     }
     async function confirmPasswordReset(e) {
       if (e) e.preventDefault();
-      try {
-        const email = document.getElementById('forgot-email').value.trim();
-        const token = document.getElementById('reset-token-input').value.trim();
-        const nw = document.getElementById('reset-new-password').value;
-        await AuthProvider.resetPassword(email, token, nw);
-        closeForgotModal(); showToast('Senha redefinida! Faça login.', 'success');
-      } catch (err) { showToast(err.message, 'error'); }
+      try { const email = document.getElementById('forgot-email').value.trim(); const token = document.getElementById('reset-token-input').value.trim(); const nw = document.getElementById('reset-new-password').value; await AuthProvider.resetPassword(email, token, nw); closeForgotModal(); showToast('Senha redefinida! Faça login.', 'success'); } catch (err) { showToast(err.message, 'error'); }
     }
-
     function toggleUserMenu() { document.getElementById('user-menu').classList.toggle('hidden'); }
     function toggleMobileNav() { document.getElementById('nav-modules').classList.toggle('open'); }
     function openInNewTab() { try { window.open(location.href, '_blank', 'noopener'); } catch(e) { showToast('Bloqueado pelo navegador.', 'warning'); } }
-
     function checkEnvironment() {
-      state.isEmbedded = window.self !== window.top;
-      if (state.isEmbedded) document.body.classList.add('is-embedded');
-      const warn = document.getElementById('env-warning');
-      const embedWarn = document.getElementById('omr-embed-warning');
+      state.isEmbedded = window.self !== window.top; if (state.isEmbedded) document.body.classList.add('is-embedded');
+      const warn = document.getElementById('env-warning'); const embedWarn = document.getElementById('omr-embed-warning');
       const isHttps = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
-      if (!isHttps) { warn.classList.remove('hidden'); warn.innerHTML = '⚠️ <strong>HTTP detectado.</strong> A câmera só funciona em HTTPS ou localhost.'; } 
-      else if (state.isEmbedded && embedWarn) embedWarn.classList.remove('hidden');
+      if (!isHttps) { warn.classList.remove('hidden'); warn.innerHTML = '⚠️ <strong>HTTP detectado.</strong> A câmera só funciona em HTTPS ou localhost.'; } else if (state.isEmbedded && embedWarn) embedWarn.classList.remove('hidden');
     }
 
     function navigateTo(view) {
       if (state.currentView === 'omr' && view !== 'omr') stopOMRCamera();
       state.currentView = view;
-      ['dashboard','create','prepare','omr','reports'].forEach(sec => {
-        const el = document.getElementById(`module-${sec}`); const pill = document.getElementById(`nav-${sec}`);
-        if (el) el.classList.toggle('hidden', sec !== view); if (pill) pill.classList.toggle('active', sec === view);
-      });
+      ['dashboard','create','prepare','omr','reports'].forEach(sec => { const el = document.getElementById(`module-${sec}`); const pill = document.getElementById(`nav-${sec}`); if (el) el.classList.toggle('hidden', sec !== view); if (pill) pill.classList.toggle('active', sec === view); });
       document.getElementById('user-menu').classList.add('hidden'); document.getElementById('nav-modules').classList.remove('open');
-      if (view === 'dashboard') renderDashboard();
-      if (view === 'create') initCreateModule();
-      if (view === 'prepare') renderPrepareModule();
-      if (view === 'omr') renderOMRModule();
-      if (view === 'reports') renderReportsModule();
+      if (view === 'dashboard') renderDashboard(); if (view === 'create') initCreateModule(); if (view === 'prepare') renderPrepareModule(); if (view === 'omr') renderOMRModule(); if (view === 'reports') renderReportsModule();
       refreshIcons(); window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     function populateFilters() {
-      const schoolSel = document.getElementById('filter-school'); const classSel = document.getElementById('filter-class'); const subjectSel = document.getElementById('filter-subject');
-      if (!schoolSel) return;
+      const schoolSel = document.getElementById('filter-school'); const classSel = document.getElementById('filter-class'); const subjectSel = document.getElementById('filter-subject'); if (!schoolSel) return;
       const curS = schoolSel.value, curC = classSel.value, curD = subjectSel.value;
       const schools = [...new Set(state.activities.map(a => a.school))]; const classes = [...new Set(state.activities.map(a => a.className))]; const subjects = [...new Set(state.activities.map(a => a.subject))];
-      schoolSel.innerHTML = '<option value="">Escolas</option>' + schools.map(s => `<option>${escapeHTML(s)}</option>`).join('');
-      classSel.innerHTML = '<option value="">Turmas</option>' + classes.map(c => `<option>${escapeHTML(c)}</option>`).join('');
-      subjectSel.innerHTML = '<option value="">Disciplinas</option>' + subjects.map(d => `<option>${escapeHTML(d)}</option>`).join('');
+      schoolSel.innerHTML = '<option value="">Escolas</option>' + schools.map(s => `<option>${escapeHTML(s)}</option>`).join(''); classSel.innerHTML = '<option value="">Turmas</option>' + classes.map(c => `<option>${escapeHTML(c)}</option>`).join(''); subjectSel.innerHTML = '<option value="">Disciplinas</option>' + subjects.map(d => `<option>${escapeHTML(d)}</option>`).join('');
       schoolSel.value = schools.includes(curS) ? curS : ''; classSel.value = classes.includes(curC) ? curC : ''; subjectSel.value = subjects.includes(curD) ? curD : '';
     }
     function resetDashboardFilters() { document.getElementById('filter-search').value = ''; document.getElementById('filter-school').value = ''; document.getElementById('filter-class').value = ''; document.getElementById('filter-subject').value = ''; renderDashboard(); }
     function renderDashboard() {
-      populateFilters();
-      let evaluated = 0, sum = 0;
+      populateFilters(); let evaluated = 0, sum = 0;
       state.activities.forEach(a => a.students.forEach(s => { if (s.corrected && typeof s.score === 'number') { evaluated++; sum += s.score; } }));
-      document.getElementById('kpi-total-exams').textContent = state.activities.length;
-      document.getElementById('kpi-total-students').textContent = evaluated;
-      document.getElementById('kpi-avg-score').textContent = evaluated ? (sum/evaluated).toFixed(1) : '0.0';
-      const search = (document.getElementById('filter-search').value || '').toLowerCase();
-      const fS = document.getElementById('filter-school').value; const fC = document.getElementById('filter-class').value; const fD = document.getElementById('filter-subject').value;
+      document.getElementById('kpi-total-exams').textContent = state.activities.length; document.getElementById('kpi-total-students').textContent = evaluated; document.getElementById('kpi-avg-score').textContent = evaluated ? (sum/evaluated).toFixed(1) : '0.0';
+      const search = (document.getElementById('filter-search').value || '').toLowerCase(); const fS = document.getElementById('filter-school').value; const fC = document.getElementById('filter-class').value; const fD = document.getElementById('filter-subject').value;
       const filtered = state.activities.filter(a => (!search || a.title.toLowerCase().includes(search) || a.subject.toLowerCase().includes(search)) && (!fS || a.school === fS) && (!fC || a.className === fC) && (!fD || a.subject === fD));
       const list = document.getElementById('activities-list');
       if (!filtered.length) { list.innerHTML = `<div class="col-span-full bg-white p-10 rounded-2xl border border-slate-200 text-center space-y-3"><p class="text-base font-bold text-slate-800">Nenhuma atividade</p><button onclick="startNewActivity()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold">+ Criar</button></div>`; refreshIcons(); return; }
@@ -1214,8 +1069,7 @@
       renderOfficialKeyGrid(); updateLivePreview();
     }
     function renderOfficialKeyGrid() {
-      const q = parseInt(document.getElementById('form-questions').value, 10) || 10; const opt = parseInt(document.getElementById('form-options').value, 10) || 5; const valid = OPTION_LETTERS.slice(0, opt);
-      let html = '';
+      const q = parseInt(document.getElementById('form-questions').value, 10) || 10; const opt = parseInt(document.getElementById('form-options').value, 10) || 5; const valid = OPTION_LETTERS.slice(0, opt); let html = '';
       for (let i = 0; i < q; i++) {
         const sel = draftKey[i]; const w = draftWeights[i] || 1;
         const btns = valid.map(l => `<button onclick="selectOfficialKey(${i},'${l}')" class="w-7 h-7 rounded-full text-xs font-bold border ${sel===l?'bg-emerald-600 text-white border-emerald-600':'bg-white text-slate-700 border-slate-300 hover:border-emerald-500'}">${l}</button>`).join('');
@@ -1280,11 +1134,6 @@
       else list.innerHTML = act.students.map(st => `<div class="px-3 py-2 flex items-center justify-between gap-2 text-xs hover:bg-slate-50"><div class="min-w-0"><span class="font-mono font-bold text-slate-500 mr-1.5">${escapeHTML(st.number)}</span><span class="font-semibold text-slate-800 truncate">${escapeHTML(st.name)}</span><span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] ${st.status==='Ativo'?'bg-emerald-50 text-emerald-700':'bg-amber-50 text-amber-700'}">${escapeHTML(st.status)}</span></div><button onclick="removeStudentFromActivity('${st.id}')" class="text-slate-400 hover:text-red-600 p-1 shrink-0" aria-label="Remover"><i data-lucide="x" class="w-3.5 h-3.5"></i></button></div>`).join('');
       renderPreparePreviewArea(); refreshIcons();
     }
-
-
-
-
-
     function buildSingleStudentCardHTML(act, student, idx, perSheet) {
       const valid = OPTION_LETTERS.slice(0, act.optionsCount); const cols = act.columnsCount; const perCol = Math.ceil(act.questionsCount / cols); const qrPayload = `PROFQRCODE|${act.id}|${idx}|${student.number}`;
       const qrSize = perSheet===4?38:perSheet===2?46:56; const bSize = perSheet===4?12:perSheet===2?14:16; const fs = perSheet===4?8:perSheet===2?9:10;
@@ -1298,14 +1147,13 @@
         }
         colsHTML += `<div style="flex:1;min-width:0;border:1px solid #cbd5e1;border-radius:5px;padding:4px 5px;background:#fff">${rows}</div>`;
       }
-     return `<div style="border:1.5px dashed #64748b;border-radius:8px;padding:8px 10px;background:#fff;position:relative;break-inside:avoid;page-break-inside:avoid;box-sizing:border-box">
-  <!-- QUADRADOS PRETOS (ÂNCORAS OPENCV) -->
-  <div style="position:absolute;top:4px;left:4px;width:20px;height:20px;background:#000;display:block"></div>
-  <div style="position:absolute;top:4px;right:4px;width:20px;height:20px;background:#000;display:block"></div>
-  <div style="position:absolute;bottom:4px;left:4px;width:20px;height:20px;background:#000;display:block"></div>
-  <div style="position:absolute;bottom:4px;right:4px;width:20px;height:20px;background:#000;display:block"></div>
-  
-  <div style="padding:0 10px">
+      return `<div style="border:1.5px dashed #64748b;border-radius:8px;padding:8px 10px;background:#fff;position:relative;break-inside:avoid;page-break-inside:avoid;box-sizing:border-box">
+        <div style="position:absolute;top:4px;left:4px;width:20px;height:20px;background:#000;display:block"></div>
+        <div style="position:absolute;top:4px;right:4px;width:20px;height:20px;background:#000;display:block"></div>
+        <div style="position:absolute;bottom:4px;left:4px;width:20px;height:20px;background:#000;display:block"></div>
+        <div style="position:absolute;bottom:4px;right:4px;width:20px;height:20px;background:#000;display:block"></div>
+        
+        <div style="padding:0 10px"><table style="width:100%;border-collapse:collapse;table-layout:fixed;border-bottom:1.5px solid #0f172a;padding-bottom:4px;margin-bottom:6px"><tr><td style="vertical-align:top;padding-right:6px"><div style="font-size:8px;font-weight:800;text-transform:uppercase;color:#059669">${escapeHTML(APP_NAME)} (${APP_VERSION}) • Folha OMR</div><div style="font-size:${perSheet===4?'10px':'11.5px'};font-weight:800;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHTML(act.title)}</div><div style="font-size:8.5px;color:#334155">${escapeHTML(act.school)} • ${escapeHTML(act.subject)} • ${escapeHTML(act.className)} • ${formatDateBR(act.date)}</div><div style="margin-top:3px;font-size:${perSheet===4?'9.5px':'10.5px'};font-weight:700;color:#0f172a;background:#f1f5f9;padding:2px 6px;border-radius:4px;border:1px solid #cbd5e1">N.° ${escapeHTML(student.number)} — ${escapeHTML(student.name)}</div></td><td style="width:${qrSize+8}px;vertical-align:middle;text-align:right">${generateQRHTML(qrPayload, qrSize)}</td></tr></table><div style="display:flex;gap:6px;align-items:stretch">${colsHTML}</div><div style="margin-top:6px;padding-top:4px;border-top:1px solid #e2e8f0;display:flex;justify-content:space-between;font-size:7.5px;color:#64748b"><span>Assinatura: _____________________________</span><span>${escapeHTML(APP_CREDITS)}</span></div></div></div>`;
     }
     function buildPackedSheetsHTML(act) {
       const students = act.students.length ? act.students : [{ id:'demo', number:'01', status:'Ativo', name:'Aluno Modelo' }];
@@ -1316,7 +1164,7 @@
       let out = '';
       for (let p = 0; p < total; p++) {
         const chunk = students.slice(p*perSheet, p*perSheet + perSheet); const gridCols = perSheet===4?'1fr 1fr':'1fr'; const cards = chunk.map((st, off) => buildSingleStudentCardHTML(act, st, p*perSheet+off, perSheet)).join('');
-        out += `<div class="a4-sheet-page" style="width:100%;max-width:680px;margin:0 auto 18px;padding:12px;background:#fff;border:1px solid #cbd5e1;border-radius:10px;box-sizing:border-box;break-inside:avoid;page-break-inside:avoid;break-after:page;page-break-after:always"><div style="display:flex;justify-content:space-between;font-size:8.5px;color:#64748b;margin-bottom:6px;padding-bottom:4px;border-bottom:1px solid #e2e8f0"><span><strong>${escapeHTML(FOOTER_SIGNATURE)}</strong></span><span>"A4" (${p+1}/${total})</span></div><div style="display:grid;grid-template-columns:${gridCols};gap:10px;align-items:stretch">${cards}</div><div style="margin-top:6px;padding-top:4px;border-top:1px solid #e2e8f0;text-align:center;font-size:8px;color:#64748b">${escapeHTML(FOOTER_SIGNATURE)}</div></div>`;
+        out += `<div class="a4-sheet-page" style="width:100%;max-width:680px;margin:0 auto 18px;padding:12px;background:#fff;border:1px solid #cbd5e1;border-radius:10px;box-sizing:border-box;break-inside:avoid;page-break-inside:avoid;break-after:page;page-break-after:always"><div style="display:flex;justify-content:space-between;font-size:8.5px;color:#64748b;margin-bottom:6px;padding-bottom:4px;border-bottom:1px solid #e2e8f0"><span><strong>${escapeHTML(FOOTER_SIGNATURE)}</strong></span><span>A4 (${p+1}/${total})</span></div><div style="display:grid;grid-template-columns:${gridCols};gap:10px;align-items:stretch">${cards}</div><div style="margin-top:6px;padding-top:4px;border-top:1px solid #e2e8f0;text-align:center;font-size:8px;color:#64748b">${escapeHTML(FOOTER_SIGNATURE)}</div></div>`;
       }
       return out;
     }
@@ -1334,15 +1182,11 @@
       addPdfFooter(doc); doc.save(`gabaritos_${sanitizeFileName(act.title)}.pdf`); showToast('PDF baixado!', 'success');
     }
     function addPdfFooter(doc) { const pageH = doc.internal.pageSize.getHeight(); doc.setFont('helvetica','italic'); doc.setFontSize(7.5); doc.setTextColor(120,120,120); doc.text(`${APP_NAME} • ${APP_VERSION}`, 12, pageH-8); doc.text(`${APP_CREDITS}`, 198, pageH-8, { align:'right' }); doc.setTextColor(0,0,0); }
-
     function openPrintCenter(ctx) { state.printContext = ctx || 'prepare'; const m = document.getElementById('print-center-modal'); m.classList.remove('hidden'); m.classList.add('flex'); refreshIcons(); }
     function closePrintCenter() { const m = document.getElementById('print-center-modal'); m.classList.add('hidden'); m.classList.remove('flex'); }
     function executePrintCenter() {
-      const act = getActiveActivity(); if (!act) { closePrintCenter(); return; }
-      let html = '';
-      if (state.printContext === 'prepare') html = state.prepareTab === 'roster' ? buildRosterHTML(act) : buildPackedSheetsHTML(act);
-      else if (state.printContext === 'reports') html = buildClassReportPrintHTML(act);
-      else html = buildAnalyticsPrintHTML(act);
+      const act = getActiveActivity(); if (!act) { closePrintCenter(); return; } let html = '';
+      if (state.printContext === 'prepare') html = state.prepareTab === 'roster' ? buildRosterHTML(act) : buildPackedSheetsHTML(act); else if (state.printContext === 'reports') html = buildClassReportPrintHTML(act); else html = buildAnalyticsPrintHTML(act);
       closePrintCenter(); runDirectPrint(html);
     }
     function executeDownloadPDFFromModal() { closePrintCenter(); if (state.printContext === 'prepare') savePreparePDF(); else if (state.printContext === 'reports') downloadReportPDF(); else downloadQuestionAnalyticsPDF(); }
@@ -1350,18 +1194,11 @@
     function renderOMRModule() {
       const act = getActiveActivity(); if (!act) return; const sel = document.getElementById('omr-student-select');
       sel.innerHTML = act.students.map(s => `<option value="${s.id}">${escapeHTML(s.number)} — ${escapeHTML(s.name)}${s.corrected?' ✓':''}</option>`).join('');
-      if (!state.omrStudentId && act.students.length) state.omrStudentId = act.students[0].id;
-      sel.value = state.omrStudentId || ''; updateOMRProgress(); renderOMRReview(); refreshIcons();
+      if (!state.omrStudentId && act.students.length) state.omrStudentId = act.students[0].id; sel.value = state.omrStudentId || '';
+      updateOMRProgress(); renderOMRReview(); refreshIcons();
     }
-    function updateOMRProgress() {
-      const act = getActiveActivity(); if (!act) return; const corrected = act.students.filter(s => s.corrected).length; const total = act.students.length;
-      document.getElementById('omr-progress-text').textContent = `${corrected} de ${total}`;
-      document.getElementById('omr-progress-bar').style.width = total ? `${Math.round(corrected/total*100)}%` : '0%';
-    }
-    function selectScanCandidate(id) {
-      state.omrStudentId = id; const act = getActiveActivity(); const st = act.students.find(s => s.id === id);
-      state.omrDraftAnswers = st && st.answers ? [...st.answers] : Array(act.questionsCount).fill(null); state.omrAnomalies = []; renderOMRReview();
-    }
+    function updateOMRProgress() { const act = getActiveActivity(); if (!act) return; const corrected = act.students.filter(s => s.corrected).length; const total = act.students.length; document.getElementById('omr-progress-text').textContent = `${corrected} de ${total}`; document.getElementById('omr-progress-bar').style.width = total ? `${Math.round(corrected/total*100)}%` : '0%'; }
+    function selectScanCandidate(id) { state.omrStudentId = id; const act = getActiveActivity(); const st = act.students.find(s => s.id === id); state.omrDraftAnswers = st && st.answers ? [...st.answers] : Array(act.questionsCount).fill(null); state.omrAnomalies = []; renderOMRReview(); }
     function renderOMRReview() {
       const act = getActiveActivity(); const st = act.students.find(s => s.id === state.omrStudentId);
       if (!st) { document.getElementById('omr-review-student-name').textContent = 'Selecione um aluno'; document.getElementById('omr-review-grid').innerHTML = ''; return; }
@@ -1378,8 +1215,7 @@
       const result = calculateWeightedScore(act, state.omrDraftAnswers);
       document.getElementById('omr-live-hits').textContent = `${result.hits}/${act.questionsCount}`;
       const badge = document.getElementById('omr-live-score-badge'); const c = getGradeColorStyle(result.score); badge.textContent = result.score.toFixed(1); badge.style.background = c.bg; badge.style.color = c.fg;
-      const banner = document.getElementById('omr-anomaly-banner');
-      if (state.omrAnomalies.length) { banner.classList.remove('hidden'); document.getElementById('omr-anomaly-details').textContent = `Questões: ${state.omrAnomalies.map(i => 'Q'+(i+1)).join(', ')}`; } else banner.classList.add('hidden');
+      const banner = document.getElementById('omr-anomaly-banner'); if (state.omrAnomalies.length) { banner.classList.remove('hidden'); document.getElementById('omr-anomaly-details').textContent = `Questões: ${state.omrAnomalies.map(i => 'Q'+(i+1)).join(', ')}`; } else banner.classList.add('hidden');
     }
     function pickOMRAnswer(i, letter) { state.omrDraftAnswers[i] = letter; state.omrAnomalies = state.omrAnomalies.filter(x => x !== i); renderOMRReview(); }
     function saveCurrentStudentScan() {
@@ -1391,7 +1227,6 @@
       const act = getActiveActivity(); const idx = act.students.findIndex(s => s.id === state.omrStudentId);
       if (idx >= 0 && idx < act.students.length - 1) { selectScanCandidate(act.students[idx+1].id); document.getElementById('omr-student-select').value = state.omrStudentId; } else showToast('Último aluno.', 'info');
     }
-
     async function toggleOMRCamera() { if (state.cameraStream) { stopOMRCamera(); return; } await startOMRCamera(); }
     async function startOMRCamera() {
       if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') { showToast('Câmera exige HTTPS ou localhost.', 'warning'); return; }
@@ -1421,6 +1256,9 @@
       const txt = document.getElementById('omr-camera-status-text'); if (txt) txt.textContent = 'Câmera em espera';
       const lbl = document.getElementById('btn-toggle-camera-label'); if (lbl) lbl.textContent = 'Ativar Câmera'; clearOverlay();
     }
+    function switchOMRCamera() { if (state.cameraStream) { state.cameraFacingMode = state.cameraFacingMode === 'environment' ? 'user' : 'environment'; stopOMRCamera(); startOMRCamera(); } }
+    function toggleTorch() { showToast('Lanterna não suportada neste navegador.', 'warning'); }
+    
     let scanLoopId = null;
     function startContinuousScan() {
       state.continuousScanActive = true; if (scanLoopId) cancelAnimationFrame(scanLoopId);
@@ -1433,7 +1271,6 @@
       const img = ctx.getImageData(0, 0, tmp.width, tmp.height); const res = jsQR(img.data, img.width, img.height);
       if (res && res.data && res.data !== state.lastDetectedQR) { state.lastDetectedQR = res.data; document.getElementById('omr-qr-badge').textContent = 'QR: Lido'; parseAndApplyQR(res.data); playBeep(1200); }
     }
-
     function captureAndProcessOMRFrame() {
       const video = document.getElementById('omr-video'); const canvas = document.getElementById('omr-capture-canvas');
       if (!video || (!state.cameraStream && video.readyState !== 4)) { showToast('Ative a câmera ou envie uma foto.', 'warning'); return; }
@@ -1454,36 +1291,6 @@
       drawOverlay(canvas, result.qrBox, result.bubblePoints, `${result.correctedCount}/${result.totalQuestions}`);
     }
 
-
-
-
-
-
-    // ============================================================
-    // MOTOR OMR v2.3.0 (OPENCV & VISÃO COMPUTACIONAL)
-    // ============================================================
-    let cvLoaded = false;
-    function cvReady() {
-      // O OpenCV compila via WebAssembly. Verifica se está pronto.
-      if (cv && cv.Mat) {
-        cvLoaded = true;
-        const warn = document.getElementById('cv-loading-warning');
-        if (warn) warn.style.display = 'none';
-        console.log('OpenCV.js carregado com sucesso!');
-      } else {
-        setTimeout(cvReady, 100);
-      }
-    }
-
-
-
-
-
-
-
-      // ============================================================
-    // MOTOR OMR v2.3.0 (BLOB DETECTION - LEVE E RÁPIDO)
-    // ============================================================
     function analyzeSheetOMR(canvas, ctx) {
       try {
         const W = canvas.width, H = canvas.height; 
@@ -1492,32 +1299,24 @@
         
         const fullImg = ctx.getImageData(0, 0, W, H);
         
-        // 1. Tenta ler o QR Code
         const qrRes = jsQR(fullImg.data, W, H, { inversionAttempts: 'attemptBoth' });
         const qrText = qrRes ? qrRes.data : null; 
         const qrBox = qrRes ? qrRes.location : null;
 
-        // 2. Encontra os blocos pretos (âncoras e bolinhas) usando matriz de pixels
         const blobs = detectDarkBlobs(fullImg, W, H);
 
-        // 3. Separa as Âncoras (quadrados grandes) das Bolinhas (círculos menores)
         const anchors = blobs.filter(b => b.w > 15 && b.h > 15 && b.w < 100 && b.h < 100);
         const bubbles = blobs.filter(b => b.w > 5 && b.h > 5 && b.w <= 15 && b.h <= 15);
 
-        // O minimo de âncoras são 4 (uma em cada canto). Se não achou, a folha está de lado ou muito escura.
         if (anchors.length < 4) {
            return { success: false, reason: 'Não achei os 4 cantos pretos. Melhore a luz e enquadre a folha inteira.', qr: qrText, qrBox };
         }
         
-        if (bubbles.length < (act.questionsCount * act.optionsCount) * 0.5) {
+        if (bubbles.length < (act.questionsCount * act.optionsCount) * 0.4) {
            return { success: false, reason: 'Não achei bolinhas suficientes. Aproxime a câmera.', qr: qrText, qrBox };
         }
 
-        // 4. Ordena os blocos (Top-Left, Top-Right, Bottom-Left, Bottom-Right)
-        // Ordena primeiro por Y (de cima para baixo) e depois por X (da esquerda para a direita)
         bubbles.sort((a, b) => a.y - b.y || a.x - b.x);
-        
-        // 5. Lê as respostas baseadas na grade geométrica
         const detection = readGridFromBlobs(bubbles, act);
 
         return {
@@ -1528,7 +1327,7 @@
           totalQuestions: act.questionsCount,
           qr: qrText,
           qrBox,
-          bubblePoints: bubbles // Retorna todos os pontos escuros para desenhar no canvas
+          bubblePoints: bubbles 
         };
       } catch (err) {
         console.error("Erro na leitura OMR:", err);
@@ -1536,19 +1335,17 @@
       }
     }
 
-    // Varre a imagem procurando manchas escuras (Blobs)
     function detectDarkBlobs(imgData, W, H) {
       const data = imgData.data;
       const visited = new Uint8Array(W * H);
       const blobs = [];
-      const threshold = 110; // Limite de escuridão (0-255)
+      const threshold = 110; 
 
       function isDark(x, y) {
         const i = (y * W + x) * 4;
         return (data[i] < threshold && data[i+1] < threshold && data[i+2] < threshold);
       }
 
-      // Algoritmo Flood-Fill para achar o tamanho de cada mancha
       for (let y = 0; y < H; y+=2) {
         for (let x = 0; x < W; x+=2) {
           const idx = y * W + x;
@@ -1567,7 +1364,6 @@
             if (p.y < minY) minY = p.y;
             if (p.y > maxY) maxY = p.y;
 
-            // Checa os 4 vizinhos (direita, esquerda, baixo, cima)
             const neighbors = [ {x:p.x+1, y:p.y}, {x:p.x-1, y:p.y}, {x:p.x, y:p.y+1}, {x:p.x, y:p.y-1} ];
             for (let n of neighbors) {
               if (n.x >= 0 && n.x < W && n.y >= 0 && n.y < H) {
@@ -1582,7 +1378,6 @@
 
           const bw = maxX - minX + 1;
           const bh = maxY - minY + 1;
-          // Filtra sujeiras muito pequenas
           if (pixels > 20) {
              blobs.push({ x: minX + bw/2, y: minY + bh/2, w: bw, h: bh, area: pixels });
           }
@@ -1591,7 +1386,6 @@
       return blobs;
     }
 
-    // Agrupa as bolinhas encontradas em uma grade e verifica qual está preenchida
     function readGridFromBlobs(blobs, act) {
       const rows = act.questionsCount;
       const cols = act.columnsCount;
@@ -1601,13 +1395,11 @@
       const answers = Array(rows).fill(null);
       const anomalies = [];
       
-      // Agrupa os blobs por linhas (considerando que bolinhas da mesma questão têm o mesmo Y)
       let rowsData = [];
       let currentY = blobs[0] ? blobs[0].y : 0;
       let currentRow = [];
       
       blobs.forEach(b => {
-        // Tolerância de 15 pixels para cima ou para baixo
         if (Math.abs(b.y - currentY) > 15) {
           if (currentRow.length > 0) rowsData.push(currentRow);
           currentRow = [];
@@ -1617,7 +1409,6 @@
       });
       if (currentRow.length > 0) rowsData.push(currentRow);
 
-      // Ordena cada linha da esquerda para a direita
       rowsData.forEach(row => row.sort((a, b) => a.x - b.x));
 
       let qIndex = 0;
@@ -1628,20 +1419,17 @@
           let lineData = rowsData[r + (c * Math.ceil(rows/cols))];
           if (!lineData) continue;
 
-          // Pega as bolinhas da questão (ignora a numeração da esquerda)
           let questionBubbles = lineData.slice(0, options);
           
           let filled = [];
           questionBubbles.forEach((b, i) => {
-            // A MÁGICA: Se a área do blob for muito maior que a casca vazia, está preenchido
-            // Como estamos pegando a imagem toda, a bolinha pintada vira um bloco maciço de tinta.
             const isMarked = b.area > 100 && b.w > 8 && b.h > 8; 
             if (isMarked) filled.push({ letter: valid[i], pct: 1 });
           });
 
           if (filled.length === 0) { answers[qIndex] = null; anomalies.push(qIndex); } 
           else if (filled.length === 1) { answers[qIndex] = filled[0].letter; } 
-          else { answers[qIndex] = filled[0].letter; anomalies.push(qIndex); } // Mais de uma marcada
+          else { answers[qIndex] = filled[0].letter; anomalies.push(qIndex); } 
           
           qIndex++;
         }
@@ -1649,41 +1437,14 @@
       return { answers, anomalies };
     }
 
-
-
-
-
-    // NOVA FUNÇÃO: Mede a "casca" da bolinha para achar o centro
-    function measureBubbleOutline(data, W, H, cx, cy, r) {
-      let dark = 0, total = 0;
-      for (let y = Math.round(cy - r); y <= Math.round(cy + r); y += 1) {
-        for (let x = Math.round(cx - r); x <= Math.round(cx + r); x += 1) {
-          if (x < 0 || x >= W || y < 0 || y >= H) continue;
-          const dx = x - cx, dy = y - cy;
-          const dist = Math.sqrt(dx*dx + dy*dy);
-          // Olha apenas a borda da bolinha (entre 70% e 100% do raio)
-          if (dist > r * 0.7 && dist <= r) {
-             const i = (y * W + x) * 4;
-             const lum = (data[i] + data[i+1] + data[i+2]) / 3;
-             if (lum < 120) dark++;
-             total++;
-          }
-        }
-      }
-      return total > 0 ? dark / total : 0;
-    }
-
-
-
     function drawOverlay(canvas, qrBox, bubblePoints, label) {
       const overlay = document.getElementById('omr-overlay-canvas'); if (!overlay) return;
       overlay.width = canvas.width; overlay.height = canvas.height; const ctx = overlay.getContext('2d'); ctx.clearRect(0, 0, overlay.width, overlay.height);
       if (qrBox) { ctx.strokeStyle = '#10b981'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(qrBox.topLeftCorner.x, qrBox.topLeftCorner.y); ctx.lineTo(qrBox.topRightCorner.x, qrBox.topRightCorner.y); ctx.lineTo(qrBox.bottomRightCorner.x, qrBox.bottomRightCorner.y); ctx.lineTo(qrBox.bottomLeftCorner.x, qrBox.bottomLeftCorner.y); ctx.closePath(); ctx.stroke(); }
-      if (bubblePoints) { for (const p of bubblePoints) { const color = p.fill > 0.35 ? '#10b981' : p.fill > 0.15 ? '#fbbf24' : '#ef4444'; ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, 14, 0, Math.PI*2); ctx.stroke(); } }
+      if (bubblePoints) { for (const p of bubblePoints) { const color = p.area > 100 ? '#10b981' : '#ef4444'; ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, 14, 0, Math.PI*2); ctx.stroke(); } }
       if (label) { ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(8, 8, 200, 34); ctx.fillStyle = '#10b981'; ctx.font = 'bold 18px sans-serif'; ctx.fillText(label, 16, 30); }
     }
     function clearOverlay() { const overlay = document.getElementById('omr-overlay-canvas'); if (!overlay) return; const ctx = overlay.getContext('2d'); ctx.clearRect(0, 0, overlay.width, overlay.height); }
-
     function parseAndApplyQR(qrText) {
       const parts = String(qrText).split('|'); if (parts[0] !== 'PROFQRCODE' || parts.length < 4) return;
       const act = getActiveActivity(); if (!act || parts[1] !== act.id) return;
@@ -1716,7 +1477,6 @@
       state.omrDraftAnswers = draft; state.omrAnomalies = anomalies; renderOMRReview(); playBeep(withAnomaly ? 600 : 1200);
       showToast(withAnomaly ? 'Simulação com anomalias.' : 'Simulação concluída.', withAnomaly ? 'warning' : 'success');
     }
-
     function getSortedStudentsForReport(act) { const copy = [...act.students]; if (state.reportSort === 'score') copy.sort((a,b) => (b.score||0) - (a.score||0)); else copy.sort((a,b) => String(a.name).localeCompare(String(b.name), 'pt-BR')); return copy; }
     function setReportSort(mode) { state.reportSort = mode; document.getElementById('sort-alpha').className = mode==='alpha' ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm' : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600'; document.getElementById('sort-score').className = mode==='score' ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm' : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600'; renderReportsModule(); }
     function computeQuestionAnalytics(act) {
@@ -1800,47 +1560,9 @@
       return [ { id:'act-1', school:'E.E. Prof. Antônio Carlos', subject:'Matemática', className:'9º Ano B', title:'Avaliação Bimestral de Álgebra e Geometria', date:'2026-12-05', questionsCount:10, optionsCount:5, columnsCount:2, maxScore:10, officialKey:['A','C','B','D','E','A','B','D','C','E'], questionWeights:Array(10).fill(1), students:[{ id:'s-1', number:'01', status:'Ativo', name:'Ana Beatriz Souza', corrected:true, score:9.0, answers:['A','C','B','D','E','A','B','D','A','E'] },{ id:'s-2', number:'02', status:'Ativo', name:'Bruno Henrique Lima', corrected:true, score:4.0, answers:['B','C','A','D','C','A','E','D','A','B'] },{ id:'s-3', number:'03', status:'Ativo', name:'Camila Rodrigues Alves', corrected:true, score:8.0, answers:['A','C','B','A','E','A','B','D','C','A'] },{ id:'s-4', number:'04', status:'Ativo', name:'Daniel Oliveira Santos', corrected:true, score:6.0, answers:['A','B','B','D','C','A','B','A','C','B'] },{ id:'s-5', number:'05', status:'Ativo', name:'Eduarda Fernandes Costa', corrected:true, score:10.0, answers:['A','C','B','D','E','A','B','D','C','E'] },{ id:'s-6', number:'06', status:'Ativo', name:'Felipe Martins Rocha', corrected:false, score:null, answers:[] },{ id:'s-7', number:'07', status:'Ativo', name:'Gabriela Dias Pereira', corrected:false, score:null, answers:[] },{ id:'s-8', number:'08', status:'Ativo', name:'Lucas Gabriel Mendes', corrected:true, score:5.0, answers:['A','A','B','D','B','C','B','A','C','D'] }] } ];
     }
 
-       // Função de segurança para a câmera não quebrar o site se estiver faltando
-    function switchOMRCamera() {
-      if (typeof state !== 'undefined' && state.cameraFacingMode) {
-        state.cameraFacingMode = state.cameraFacingMode === 'environment' ? 'user' : 'environment';
-        if (typeof stopOMRCamera === 'function') stopOMRCamera();
-        if (typeof startOMRCamera === 'function') startOMRCamera();
-      }
-    }
-    function toggleTorch() {
-      if (typeof showToast === 'function') showToast('Lanterna não suportada neste navegador.', 'warning');
-    }
-
     function exportGlobals() {
-      const fns = { 
-        handleLogin, handleRegister, quickDemoLogin, logout, showLogin, showRegister, 
-        openForgotModal, closeForgotModal, requestPasswordReset, confirmPasswordReset, 
-        openProfileModal, closeProfileModal, saveProfile, openPasswordModal, closePasswordModal, 
-        changePassword, toggleUserMenu, toggleMobileNav, openInNewTab, maskPhone, 
-        navigateTo, renderDashboard, resetDashboardFilters, startNewActivity, 
-        openActivityEdit, openActivityPrepare, openActivityOMR, openActivityStats, 
-        updateFormConfig, updateLivePreview, selectOfficialKey, updateWeight, 
-        clearOfficialKey, autoFillOfficialKey, saveActivityOnly, approveAndProceedToPrepare, 
-        downloadTemplateCSV, handleImportCSV, loadSampleStudents, addManualStudent, 
-        removeStudentFromActivity, setPreparePreviewTab, setPackingMode, 
-        savePrepareCSV, savePreparePDF, openPrintCenter, closePrintCenter, 
-        executePrintCenter, executeDownloadPDFFromModal, toggleOMRCamera, stopOMRCamera, 
-        switchOMRCamera, toggleTorch, captureAndProcessOMRFrame, handleOMRPhotoUpload, 
-        simulateCameraScan, selectScanCandidate, pickOMRAnswer, saveCurrentStudentScan, 
-        nextStudentScan, setReportSort, downloadReportCSV, downloadReportPDF, printFullReport, 
-        downloadQuestionAnalyticsCSV, downloadQuestionAnalyticsPDF, printQuestionAnalytics, 
-        openDeleteModal, closeDeleteModal, confirmDeleteActivity 
-      };
-      
-      // Registra as funções no escopo global sem quebrar se alguma falhar
-      for (const k in fns) {
-        if (typeof fns[k] === 'function') {
-          window[k] = fns[k];
-        } else {
-          console.warn("Função não encontrada no escopo:", k);
-        }
-      }
+      const fns = { handleLogin, handleRegister, quickDemoLogin, logout, showLogin, showRegister, openForgotModal, closeForgotModal, requestPasswordReset, confirmPasswordReset, openProfileModal, closeProfileModal, saveProfile, openPasswordModal, closePasswordModal, changePassword, toggleUserMenu, toggleMobileNav, openInNewTab, maskPhone, navigateTo, renderDashboard, resetDashboardFilters, startNewActivity, openActivityEdit, openActivityPrepare, openActivityOMR, openActivityStats, updateFormConfig, updateLivePreview, selectOfficialKey, updateWeight, clearOfficialKey, autoFillOfficialKey, saveActivityOnly, approveAndProceedToPrepare, downloadTemplateCSV, handleImportCSV, loadSampleStudents, addManualStudent, removeStudentFromActivity, setPreparePreviewTab, setPackingMode, savePrepareCSV, savePreparePDF, openPrintCenter, closePrintCenter, executePrintCenter, executeDownloadPDFFromModal, toggleOMRCamera, stopOMRCamera, switchOMRCamera, toggleTorch, captureAndProcessOMRFrame, handleOMRPhotoUpload, simulateCameraScan, selectScanCandidate, pickOMRAnswer, saveCurrentStudentScan, nextStudentScan, setReportSort, downloadReportCSV, downloadReportPDF, printFullReport, downloadQuestionAnalyticsCSV, downloadQuestionAnalyticsPDF, printQuestionAnalytics, openDeleteModal, closeDeleteModal, confirmDeleteActivity };
+      for (const k in fns) window[k] = fns[k];
     }
 
     function init() {
