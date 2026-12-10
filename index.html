@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0f172a" />
   <meta name="description" content="Prof Qr Code — Gestão e correção inteligente de avaliações com leitura óptica (OMR) por câmera." />
-  <title>Prof Qr Code — v2.1.0</title>
+  <title>Prof Qr Code — v2.2.0</title>
 
   <script src="https://cdn.tailwindcss.com/3.4.16"></script>
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
@@ -618,14 +618,16 @@
         </div>
 
         <!-- Aviso de embed (v2.1.0) -->
-        <div id="omr-embed-warning" class="hidden p-4 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-sm flex items-start gap-3">
-          <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i>
-          <div>
-            <p class="font-bold">Câmera bloqueada em iframe</p>
-            <p class="text-xs mt-1">O site que incorpora este app precisa permitir câmera no iframe: <code class="bg-amber-100 px-1 py-0.5 rounded text-[11px]">&lt;iframe allow="camera"&gt;</code>. Enquanto isso, use <strong>Enviar Foto</strong> ou abra em nova aba.</p>
-            <button onclick="openInNewTab()" class="mt-2 px-3 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-semibold flex items-center gap-1.5"><i data-lucide="external-link" class="w-3.5 h-3.5"></i> Abrir em nova aba</button>
-          </div>
-        </div>
+        <div id="omr-embed-warning" class="hidden p-4 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
+  <div class="flex items-start gap-3">
+    <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i>
+    <div>
+      <p class="font-bold">Câmera restrita em iframe</p>
+      <p class="text-xs mt-1">Navegadores de celular bloqueiam a câmera dentro de outros sites. Para ler os gabaritos, abra o app em tela cheia.</p>
+    </div>
+  </div>
+  <button onclick="openInNewTab()" class="px-4 py-2 rounded-lg bg-amber-600 text-white text-xs font-semibold flex items-center gap-1.5 shrink-0"><i data-lucide="external-link" class="w-3.5 h-3.5"></i> Abrir em Nova Aba</button>
+</div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div class="lg:col-span-5 space-y-4">
@@ -1805,8 +1807,8 @@
       else downloadQuestionAnalyticsPDF();
     }
 
-    // ============================================================
-    // M5 — OMR (CÂMERA CORRIGIDA v2.1.0)
+        // ============================================================
+    // M5 — OMR v2.2.0 (CALIBRAÇÃO MATEMÁTICA E LEITURA REAL)
     // ============================================================
     function renderOMRModule() {
       const act = getActiveActivity(); if (!act) return;
@@ -1899,103 +1901,52 @@
       } else showToast('Último aluno.', 'info');
     }
 
-    // ---------- CÂMERA — CORREÇÃO v2.1.0 ----------
+    // ---------- CÂMERA ----------
     async function toggleOMRCamera() {
       if (state.cameraStream) { stopOMRCamera(); return; }
       await startOMRCamera();
     }
 
     async function startOMRCamera() {
-      // 1) Verificação de ambiente
       if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
-        showToast('Câmera exige HTTPS ou localhost.', 'warning');
-        return;
-      }
-      if (state.isEmbedded) {
-        showToast('Em iframe a câmera pode estar bloqueada. Se falhar, use "Abrir em nova aba".', 'info');
+        showToast('Câmera exige HTTPS ou localhost.', 'warning'); return;
       }
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        showToast('Câmera não suportada. Use Enviar Foto.', 'error');
-        return;
+        showToast('Câmera não suportada. Use Enviar Foto.', 'error'); return;
       }
-
-      // 2) Fallback em cascata de constraints
       const constraintsList = [
         { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false },
         { video: { facingMode: 'environment' }, audio: false },
-        { video: { facingMode: 'user' }, audio: false },
         { video: true, audio: false }
       ];
-
-      let stream = null;
-      let lastErr = null;
+      let stream = null; let lastErr = null;
       for (const constraints of constraintsList) {
-        try {
-          stream = await navigator.mediaDevices.getUserMedia(constraints);
-          if (stream) break;
-        } catch (err) {
-          lastErr = err;
-          // Se foi negado explicitamente, não adianta continuar
-          if (err.name === 'NotAllowedError' || err.name === 'SecurityError') break;
-        }
+        try { stream = await navigator.mediaDevices.getUserMedia(constraints); if (stream) break; } 
+        catch (err) { lastErr = err; if (err.name === 'NotAllowedError' || err.name === 'SecurityError') break; }
       }
-
-      if (!stream) {
-        handleCameraError(lastErr);
-        return;
-      }
-
-      // 3) Sucesso: anexar ao vídeo e tocar IMEDIATAMENTE (dentro do gesto)
+      if (!stream) { handleCameraError(lastErr); return; }
       try {
         state.cameraStream = stream;
         state.cameraTrack = stream.getVideoTracks()[0];
         state.cameraCapabilities = state.cameraTrack.getCapabilities ? state.cameraTrack.getCapabilities() : {};
-
         const video = document.getElementById('omr-video');
-        video.srcObject = stream;
-        video.classList.remove('hidden');
+        video.srcObject = stream; video.classList.remove('hidden');
         document.getElementById('omr-camera-feed').classList.add('hidden');
         document.getElementById('omr-capture-canvas').classList.add('hidden');
         document.getElementById('omr-camera-dot').style.background = '#10b981';
         document.getElementById('omr-camera-status-text').textContent = 'Câmera ativa';
-        document.getElementById('btn-toggle-camera-label').textContent = 'Desligar Câmera';
-
-        const sw = document.getElementById('btn-switch-camera');
-        sw.classList.remove('hidden'); sw.classList.add('flex');
-        if (state.cameraCapabilities.torch) {
-          const t = document.getElementById('btn-torch');
-          t.classList.remove('hidden'); t.classList.add('flex');
-        }
-
-        // play() sem await para não perder o gesto do usuário
-        const playPromise = video.play();
-        if (playPromise && playPromise.catch) playPromise.catch(e => console.warn('video.play:', e));
-
-        // 4) Auto-foco contínuo (best-effort, isolado)
-        try {
-          const caps = state.cameraCapabilities;
-          if (caps.focusMode && Array.isArray(caps.focusMode) && caps.focusMode.includes('continuous')) {
-            await state.cameraTrack.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
-          }
-        } catch (e) { /* silencioso */ }
-
+        document.getElementById('btn-toggle-camera-label').textContent = 'Desligar';
+        video.play().catch(e => console.warn(e));
         startContinuousScan();
-      } catch (err) {
-        handleCameraError(err);
-      }
+      } catch (err) { handleCameraError(err); }
     }
 
     function handleCameraError(err) {
       console.error('[Camera Error]', err);
       let msg = 'Falha ao acessar câmera.';
-      const name = err && err.name;
-      if (name === 'NotAllowedError') msg = 'Permissão negada. Verifique o cadeado na barra de endereço.';
-      else if (name === 'NotFoundError') msg = 'Nenhuma câmera encontrada.';
-      else if (name === 'NotReadableError') msg = 'Câmera em uso por outro app.';
-      else if (name === 'OverconstrainedError') msg = 'Configuração de câmera não suportada.';
-      else if (name === 'SecurityError') msg = 'Bloqueado por segurança (iframe/HTTP?).';
-      else if (name === 'NotSupportedError') msg = 'Navegador não suporta câmera.';
-      showToast(msg + ' Use Enviar Foto como alternativa.', 'error');
+      if (err && err.name === 'NotAllowedError') msg = 'Permissão negada. Verifique o cadeado na barra de endereço.';
+      else if (err && err.name === 'NotFoundError') msg = 'Nenhuma câmera encontrada.';
+      showToast(msg + ' Use Enviar Foto.', 'error');
       stopOMRCamera();
     }
 
@@ -2007,26 +1958,9 @@
       const dot = document.getElementById('omr-camera-dot'); if (dot) dot.style.background = '#64748b';
       const txt = document.getElementById('omr-camera-status-text'); if (txt) txt.textContent = 'Câmera em espera';
       const lbl = document.getElementById('btn-toggle-camera-label'); if (lbl) lbl.textContent = 'Ativar Câmera';
-      const sw = document.getElementById('btn-switch-camera'); if (sw) { sw.classList.add('hidden'); sw.classList.remove('flex'); }
-      const t = document.getElementById('btn-torch'); if (t) { t.classList.add('hidden'); t.classList.remove('flex'); }
       clearOverlay();
     }
 
-    async function switchOMRCamera() {
-      state.cameraFacingMode = state.cameraFacingMode === 'environment' ? 'user' : 'environment';
-      stopOMRCamera();
-      await startOMRCamera();
-    }
-
-    async function toggleTorch() {
-      if (!state.cameraTrack || !state.cameraCapabilities || !state.cameraCapabilities.torch) return;
-      try {
-        const current = state.cameraTrack.getSettings().torch || false;
-        await state.cameraTrack.applyConstraints({ advanced: [{ torch: !current }] });
-      } catch (e) { showToast('Lanterna não suportada.', 'warning'); }
-    }
-
-    // ---------- DETECÇÃO CONTÍNUA (QR) ----------
     let scanLoopId = null;
     function startContinuousScan() {
       state.continuousScanActive = true;
@@ -2044,30 +1978,26 @@
       const video = document.getElementById('omr-video');
       if (!video || !video.videoWidth || !state.cameraStream) return;
       const tmp = document.createElement('canvas');
-      const maxW = 480;
-      const scale = Math.min(1, maxW / video.videoWidth);
-      tmp.width = Math.round(video.videoWidth * scale);
-      tmp.height = Math.round(video.videoHeight * scale);
+      tmp.width = video.videoWidth * 0.5; tmp.height = video.videoHeight * 0.5;
       const ctx = tmp.getContext('2d', { willReadFrequently: true });
       ctx.drawImage(video, 0, 0, tmp.width, tmp.height);
       const img = ctx.getImageData(0, 0, tmp.width, tmp.height);
-      const res = jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
+      const res = jsQR(img.data, img.width, img.height);
       if (res && res.data && res.data !== state.lastDetectedQR) {
         state.lastDetectedQR = res.data;
-        document.getElementById('omr-qr-badge').textContent = 'QR: ' + res.data.slice(0, 22) + '…';
-        document.getElementById('omr-qr-badge').classList.add('badge-live');
+        document.getElementById('omr-qr-badge').textContent = 'QR: Lido';
         parseAndApplyQR(res.data);
         playBeep(1200);
       }
     }
 
-    // ---------- CAPTURA + OMR ----------
+    // ---------- CAPTURA E OMR MATEMÁTICO ----------
     function captureAndProcessOMRFrame() {
       const video = document.getElementById('omr-video');
       const canvas = document.getElementById('omr-capture-canvas');
-      if (!video || (!state.cameraStream && video.readyState !== 4)) { showToast('Ative a câmera ou use Enviar Foto.', 'warning'); return; }
-      if (!video.videoWidth) { showToast('Vídeo ainda carregando...', 'info'); return; }
-
+      if (!video || (!state.cameraStream && video.readyState !== 4)) { showToast('Ative a câmera ou envie uma foto.', 'warning'); return; }
+      if (!video.videoWidth) { showToast('Vídeo carregando...', 'info'); return; }
+      
       canvas.width = video.videoWidth;
       canvas.height = video.videoHeight;
       const ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -2083,40 +2013,47 @@
       const frameBadge = document.getElementById('omr-frame-badge');
       const act = getActiveActivity();
       if (!result || !result.success) {
-        frameBadge.textContent = 'OMR: falhou';
-        showToast(result && result.reason ? result.reason : 'Não consegui analisar.', 'warning');
-        drawOverlay(canvas, null, null, 'Falha na análise');
+        frameBadge.textContent = 'Falha: ' + (result.reason || '');
+        showToast(result.reason || 'Não consegui analisar a folha.', 'warning');
+        drawOverlay(canvas, null, null, 'Falha');
         return;
       }
       frameBadge.textContent = `OMR: ${result.correctedCount}/${result.totalQuestions} lidas`;
       if (result.qr && result.qr !== state.lastDetectedQR) { state.lastDetectedQR = result.qr; parseAndApplyQR(result.qr); }
+      
       if (act && result.answers.length === act.questionsCount) {
         state.omrDraftAnswers = result.answers;
         state.omrAnomalies = result.anomalies;
         renderOMRReview();
         playBeep(result.anomalies.length ? 600 : 1200);
-        showToast(`Leitura: ${result.correctedCount}/${result.totalQuestions} questões`, 'success');
-      } else {
-        showToast('Número de questões não bate com o gabarito ativo.', 'warning');
+        showToast(`Leitura: ${result.correctedCount}/${result.totalQuestions} questões`, result.anomalies.length ? 'warning' : 'success');
       }
       drawOverlay(canvas, result.qrBox, result.bubblePoints, `${result.correctedCount}/${result.totalQuestions}`);
     }
 
-    // ---------- CORE OMR ----------
+    // O CORAÇÃO DA LEITURA
     function analyzeSheetOMR(canvas, ctx) {
       const W = canvas.width, H = canvas.height;
       const act = getActiveActivity();
       if (!act) return { success: false, reason: 'Nenhuma atividade.' };
 
       const fullImg = ctx.getImageData(0, 0, W, H);
+      
+      // 1. Tenta ler o QR Code primeiro
       const qrRes = jsQR(fullImg.data, W, H, { inversionAttempts: 'attemptBoth' });
       const qrText = qrRes ? qrRes.data : null;
       const qrBox = qrRes ? qrRes.location : null;
 
+      // 2. Localiza as 4 marcas pretas (âncoras) nos cantos da folha
       const corners = findFiducialMarks(fullImg, W, H);
-      if (!corners) return { success: false, reason: 'Marcas fiduciais não encontradas. Enquadre a folha inteira.', qr: qrText, qrBox };
+      if (!corners) {
+        return { success: false, reason: 'As marcas pretas nos cantos da folha não foram achadas. Enquadre a folha inteira.', qr: qrText, qrBox };
+      }
 
+      // 3. Endireita a imagem usando as âncoras como referência
       const rectified = rectificatePerspective(ctx, corners, W, H);
+      
+      // 4. Lê as bolinhas usando proporções matemáticas exatas baseadas no layout do PDF
       const detection = detectBubbles(rectified.ctx, rectified.width, rectified.height, act);
 
       return {
@@ -2133,14 +2070,19 @@
 
     function findFiducialMarks(imgData, W, H) {
       const data = imgData.data;
-      const threshold = 80;
-      function isDark(x, y) { const i = (y * W + x) * 4; return ((data[i] + data[i+1] + data[i+2]) / 3) < threshold; }
+      const threshold = 90; // Mais tolerante a sombras
+      function isDark(x, y) { 
+        const i = (y * W + x) * 4; 
+        return (data[i] < threshold && data[i+1] < threshold && data[i+2] < threshold); 
+      }
+      
       const regions = [
         { name:'tl', x0:0, y0:0, x1:Math.floor(W*0.35), y1:Math.floor(H*0.35) },
         { name:'tr', x0:Math.floor(W*0.65), y0:0, x1:W, y1:Math.floor(H*0.35) },
         { name:'bl', x0:0, y0:Math.floor(H*0.65), x1:Math.floor(W*0.35), y1:H },
         { name:'br', x0:Math.floor(W*0.65), y0:Math.floor(H*0.65), x1:W, y1:H }
       ];
+      
       const found = {};
       for (const reg of regions) {
         let best = null, bestCount = 0;
@@ -2148,14 +2090,15 @@
           for (let x = reg.x0; x < reg.x1; x += 2) {
             if (!isDark(x, y)) continue;
             let count = 0;
-            for (let dy = -6; dy <= 6; dy += 2) for (let dx = -6; dx <= 6; dx += 2) {
+            for (let dy = -8; dy <= 8; dy += 2) for (let dx = -8; dx <= 8; dx += 2) {
               const nx = x+dx, ny = y+dy;
               if (nx >= 0 && nx < W && ny >= 0 && ny < H && isDark(nx, ny)) count++;
             }
             if (count > bestCount) { bestCount = count; best = { x, y }; }
           }
         }
-        if (best && bestCount > 15) found[reg.name] = best; else return null;
+        if (best && bestCount > 10) found[reg.name] = best; 
+        else return null; 
       }
       return { tl: found.tl, tr: found.tr, bl: found.bl, br: found.br };
     }
@@ -2166,8 +2109,11 @@
       const wBot = Math.hypot(br.x - bl.x, br.y - bl.y);
       const hL = Math.hypot(bl.x - tl.x, bl.y - tl.y);
       const hR = Math.hypot(br.x - tr.x, br.y - tr.y);
-      const outW = Math.round(Math.max(wTop, wBot));
-      const outH = Math.round(Math.max(hL, hR));
+      
+      // O PDF gerado tem proporção A4 (210x297). Forçamos a saída pra essa proporção.
+      const outW = 800; 
+      const outH = 1131;
+
       const out = document.createElement('canvas');
       out.width = outW; out.height = outH;
       const oCtx = out.getContext('2d');
@@ -2175,6 +2121,7 @@
       const outImg = oCtx.createImageData(outW, outH);
       const sx = [tl.x, tr.x, br.x, bl.x];
       const sy = [tl.y, tr.y, br.y, bl.y];
+      
       for (let y = 0; y < outH; y++) {
         for (let x = 0; x < outW; x++) {
           const u = x / outW, v = y / outH;
@@ -2184,7 +2131,7 @@
           const dstIdx = (y * outW + x) * 4;
           if (ix >= 0 && ix < W && iy >= 0 && iy < H) {
             const srcIdx = (iy * W + ix) * 4;
-            outImg.data[dstIdx]   = srcImg.data[srcIdx];
+            outImg.data[dstIdx] = srcImg.data[srcIdx];
             outImg.data[dstIdx+1] = srcImg.data[srcIdx+1];
             outImg.data[dstIdx+2] = srcImg.data[srcIdx+2];
             outImg.data[dstIdx+3] = 255;
@@ -2195,39 +2142,63 @@
       return { canvas: out, ctx: oCtx, width: outW, height: outH };
     }
 
+    // AQUI ESTÁ A MATEMÁTICA EXATA BASEADA NO SEU PDF
     function detectBubbles(ctx, W, H, act) {
       const img = ctx.getImageData(0, 0, W, H);
       const data = img.data;
       const cols = act.columnsCount;
       const rows = Math.ceil(act.questionsCount / cols);
       const valid = OPTION_LETTERS.slice(0, act.optionsCount);
-      const marginX = W * 0.06, marginY = H * 0.06;
-      const usableW = W - 2*marginX, usableH = H - 2*marginY;
-      const colW = usableW / cols, rowH = usableH / rows;
+      
       const answers = Array(act.questionsCount).fill(null);
       const anomalies = [];
       const points = [];
-      const bubbleRadius = Math.min(colW * 0.05, rowH * 0.32);
+
+      // O PDF tem as âncoras no topo (y ≈ 2%) e base (y ≈ 98%).
+      // A área de leitura das bolinhas começa em y=22% (abaixo do cabeçalho) e vai até y=90% (antes do rodapé).
+      const startY = H * 0.22;
+      const endY = H * 0.90;
+      const usableH = endY - startY;
+      const rowH = usableH / rows;
+
+      // Eixo X: as âncoras estão em x=6% e x=94%. As colunas são divididas nesse espaço.
+      const startX = W * 0.06;
+      const usableW = W * 0.88;
+      const colW = usableW / cols;
+
+      const bubbleRadius = Math.min(colW * 0.05, rowH * 0.35);
+
       for (let c = 0; c < cols; c++) {
         for (let r = 0; r < rows; r++) {
-          const qIdx = c * rows + r; if (qIdx >= act.questionsCount) break;
-          const cx0 = marginX + c * colW;
-          const cy0 = marginY + r * rowH;
-          const bubbleAreaX = cx0 + colW * 0.38;
+          const qIdx = c * rows + r; 
+          if (qIdx >= act.questionsCount) break;
+          
+          // As bolinhas ficam alinhadas à direita de cada coluna (como desenhamos no HTML)
+          const bubbleAreaX = startX + (c * colW) + (colW * 0.35);
           const bubbleAreaW = colW * 0.55;
           const bubbleGap = bubbleAreaW / act.optionsCount;
-          const cy = cy0 + rowH * 0.5;
+          const cy = startY + (r * rowH) + (rowH * 0.5);
+
           let filled = [];
           for (let oi = 0; oi < act.optionsCount; oi++) {
             const bx = bubbleAreaX + bubbleGap * (oi + 0.5);
             const pct = measureBubbleFill(data, W, H, bx, cy, bubbleRadius);
             const letter = valid[oi];
             points.push({ x: bx, y: cy, letter, qIdx, fill: pct });
-            if (pct > 0.40) filled.push({ letter, pct });
+            
+            if (pct > 0.35) filled.push({ letter, pct }); // 35% de tinta já conta como marcado
           }
-          if (filled.length === 0) { answers[qIdx] = null; anomalies.push(qIdx); }
-          else if (filled.length === 1) { answers[qIdx] = filled[0].letter; }
-          else { answers[qIdx] = filled[0].letter; anomalies.push(qIdx); }
+
+          if (filled.length === 0) { 
+            answers[qIdx] = null; 
+            anomalies.push(qIdx); 
+          } else if (filled.length === 1) { 
+            answers[qIdx] = filled[0].letter; 
+          } else { 
+            // Se tiver duas bolinhas muito escuras, é rasura
+            answers[qIdx] = filled.sort((a,b)=>b.pct - a.pct)[0].letter; 
+            anomalies.push(qIdx); 
+          }
         }
       }
       return { answers, anomalies, points };
@@ -2235,15 +2206,16 @@
 
     function measureBubbleFill(data, W, H, cx, cy, r) {
       let dark = 0, total = 0;
-      const step = Math.max(1, Math.floor(r / 3));
+      const step = Math.max(1, Math.floor(r / 4));
       for (let y = Math.round(cy - r); y <= Math.round(cy + r); y += step) {
         for (let x = Math.round(cx - r); x <= Math.round(cx + r); x += step) {
           if (x < 0 || x >= W || y < 0 || y >= H) continue;
           const dx = x - cx, dy = y - cy;
           if (dx*dx + dy*dy > r*r) continue;
           const i = (y * W + x) * 4;
+          // Luminosidade: quanto menor, mais preto
           const lum = (data[i] + data[i+1] + data[i+2]) / 3;
-          if (lum < 100) dark++;
+          if (lum < 110) dark++;
           total++;
         }
       }
@@ -2255,22 +2227,25 @@
       overlay.width = canvas.width; overlay.height = canvas.height;
       const ctx = overlay.getContext('2d');
       ctx.clearRect(0, 0, overlay.width, overlay.height);
+      
       if (qrBox) {
         ctx.strokeStyle = '#10b981'; ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.moveTo(qrBox.topLeftCorner.x, qrBox.topLeftCorner.y);
+        ctx.beginPath(); ctx.moveTo(qrBox.topLeftCorner.x, qrBox.topLeftCorner.y);
         ctx.lineTo(qrBox.topRightCorner.x, qrBox.topRightCorner.y);
         ctx.lineTo(qrBox.bottomRightCorner.x, qrBox.bottomRightCorner.y);
         ctx.lineTo(qrBox.bottomLeftCorner.x, qrBox.bottomLeftCorner.y);
         ctx.closePath(); ctx.stroke();
       }
+      
       if (bubblePoints) {
         for (const p of bubblePoints) {
-          const color = p.fill > 0.40 ? '#10b981' : p.fill > 0.20 ? '#fbbf24' : 'rgba(200,200,200,0.4)';
+          // Desenha o alvo verde se leu, amarelo se rasurou, vermelho se vazio
+          const color = p.fill > 0.35 ? '#10b981' : p.fill > 0.15 ? '#fbbf24' : '#ef4444';
           ctx.strokeStyle = color; ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.arc(p.x, p.y, 12, 0, Math.PI*2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(p.x, p.y, 14, 0, Math.PI*2); ctx.stroke();
         }
       }
+      
       if (label) {
         ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(8, 8, 200, 34);
         ctx.fillStyle = '#10b981'; ctx.font = 'bold 18px sans-serif';
@@ -2304,8 +2279,7 @@
         const img = new Image();
         img.onload = () => {
           const canvas = document.getElementById('omr-capture-canvas');
-          canvas.width = img.width;
-          canvas.height = img.height;
+          canvas.width = img.width; canvas.height = img.height;
           const ctx = canvas.getContext('2d', { willReadFrequently: true });
           ctx.drawImage(img, 0, 0);
           canvas.classList.remove('hidden');
@@ -2328,11 +2302,10 @@
       for (let i = 0; i < act.questionsCount; i++) {
         const correct = act.officialKey[i];
         if (withAnomaly && (i === 1 || i === 4)) { draft.push(null); anomalies.push(i); continue; }
-        if (Math.random() < 0.7) draft.push(correct);
+        if (Math.random() < 0.8) draft.push(correct);
         else { const wrong = valid.filter(l => l !== correct); draft.push(wrong[Math.floor(Math.random()*wrong.length)]); }
       }
-      state.omrDraftAnswers = draft;
-      state.omrAnomalies = anomalies;
+      state.omrDraftAnswers = draft; state.omrAnomalies = anomalies;
       renderOMRReview();
       playBeep(withAnomaly ? 600 : 1200);
       showToast(withAnomaly ? 'Simulação com anomalias.' : 'Simulação concluída.', withAnomaly ? 'warning' : 'success');
