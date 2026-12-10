@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0f172a" />
-  <title>Prof Qr Code — v2.2.0</title>
+  <title>Prof Qr Code — v2.2.2</title>
 
   <script src="https://cdn.tailwindcss.com/3.4.16"></script>
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
@@ -1441,26 +1441,39 @@
       }
       drawOverlay(canvas, result.qrBox, result.bubblePoints, `${result.correctedCount}/${result.totalQuestions}`);
     }
+
+
+
+
     function analyzeSheetOMR(canvas, ctx) {
-      const W = canvas.width, H = canvas.height; const act = getActiveActivity();
+      const W = canvas.width, H = canvas.height; 
+      const act = getActiveActivity();
       if (!act) return { success: false, reason: 'Nenhuma atividade.' };
       
       const fullImg = ctx.getImageData(0, 0, W, H);
       
-      // 1. Tenta ler o QR Code
+      // 1. Achar o QR Code (Âncora principal)
       const qrRes = jsQR(fullImg.data, W, H, { inversionAttempts: 'attemptBoth' });
       const qrText = qrRes ? qrRes.data : null; 
-      const qrBox = qrRes ? qrRes.location : null;
+      
+      // 2. Definir os limites do recorte baseados na folha A4 (proporção 1:1.414)
+      // Se não achar o QR, usa a tela inteira. Se achar, tenta enquadrar a folha abaixo do QR.
+      let startX = W * 0.1;
+      let startY = H * 0.15;
+      let endX = W * 0.9;
+      let endY = H * 0.85;
+      
+      if (qrRes && qrRes.location) {
+         // O QR fica no canto superior direito. Vamos ancorar a folha a partir dele.
+         const qrTop = qrRes.location.topRightCorner.y;
+         startY = qrTop - (H * 0.05); // Um pouco acima do QR
+      }
 
-      // 2. Localiza os 4 cantos do quadrado tracejado da folha (usando alto contraste)
-      const corners = findFiducialMarks(fullImg, W, H);
-      if (!corners) return { success: false, reason: 'Não achei a borda do gabarito. Tente tirar a foto com mais luz e a folha inteira.', qr: qrText, qrBox };
-      
-      // 3. Endireita a imagem recortando exatamente o quadrado do gabarito
-      const rectified = rectificatePerspective(ctx, corners, W, H);
-      
-      // 4. Lê as bolinhas usando a calibração exata da sua imagem
-      const detection = detectBubbles(rectified.ctx, rectified.width, rectified.height, act);
+      const rectW = endX - startX;
+      const rectH = endY - startY;
+
+      // 3. Lê as bolinhas baseado em proporções fixas da folha A4
+      const detection = detectBubblesGrid(fullImg, W, H, startX, startY, rectW, rectH, act);
 
       return {
         success: true,
@@ -1469,88 +1482,14 @@
         correctedCount: detection.answers.filter(a => a).length,
         totalQuestions: act.questionsCount,
         qr: qrText,
-        qrBox,
+        qrBox: qrRes ? qrRes.location : null,
         bubblePoints: detection.points
       };
     }
 
-    // Encontra os 4 cantos da folha (marcas pretas nas extremidades do quadrado tracejado)
-    function findFiducialMarks(imgData, W, H) {
-      const data = imgData.data; 
-      const threshold = 100; // Aceita cinza escuro (sombra) e preto
-      function isDark(x, y) { 
-        const i = (y * W + x) * 4; 
-        return (data[i] < threshold && data[i+1] < threshold && data[i+2] < threshold); 
-      }
-      
-      // Varre os 4 quadrantes da imagem para achar a mancha preta mais densa
-      const regions = [
-        { name:'tl', x0:0, y0:0, x1:Math.floor(W*0.40), y1:Math.floor(H*0.40) },
-        { name:'tr', x0:Math.floor(W*0.60), y0:0, x1:W, y1:Math.floor(H*0.40) },
-        { name:'bl', x0:0, y0:Math.floor(H*0.60), x1:Math.floor(W*0.40), y1:H },
-        { name:'br', x0:Math.floor(W*0.60), y0:Math.floor(H*0.60), x1:W, y1:H }
-      ];
-      const found = {};
-      for (const reg of regions) {
-        let best = null, bestCount = 0;
-        for (let y = reg.y0; y < reg.y1; y += 2) {
-          for (let x = reg.x0; x < reg.x1; x += 2) {
-            if (!isDark(x, y)) continue; 
-            let count = 0;
-            for (let dy = -10; dy <= 10; dy += 2) for (let dx = -10; dx <= 10; dx += 2) {
-              const nx = x+dx, ny = y+dy;
-              if (nx >= 0 && nx < W && ny >= 0 && ny < H && isDark(nx, ny)) count++;
-            }
-            if (count > bestCount) { bestCount = count; best = { x, y }; }
-          }
-        }
-        if (best && bestCount > 15) found[reg.name] = best; 
-        else return null; 
-      }
-      return { tl: found.tl, tr: found.tr, bl: found.bl, br: found.br };
-    }
-
-    // Endireita e recorta a imagem baseada no quadrado tracejado interno
-    function rectificatePerspective(srcCtx, corners, W, H) {
-      const { tl, tr, bl, br } = corners;
-      
-      // O quadrado tracejado tem proporção quase quadrada, deixamos 840x840
-      const outW = 840; 
-      const outH = 840;
-
-      const out = document.createElement('canvas');
-      out.width = outW; out.height = outH;
-      const oCtx = out.getContext('2d');
-      const srcImg = srcCtx.getImageData(0, 0, W, H);
-      const outImg = oCtx.createImageData(outW, outH);
-      
-      const sx = [tl.x, tr.x, br.x, bl.x];
-      const sy = [tl.y, tr.y, br.y, bl.y];
-      
-      for (let y = 0; y < outH; y++) {
-        for (let x = 0; x < outW; x++) {
-          const u = x / outW, v = y / outH;
-          const fx = (1-v) * ((1-u)*sx[0] + u*sx[1]) + v * ((1-u)*sx[3] + u*sx[2]);
-          const fy = (1-v) * ((1-u)*sy[0] + u*sy[1]) + v * ((1-u)*sy[3] + u*sy[2]);
-          const ix = Math.round(fx), iy = Math.round(fy);
-          const dstIdx = (y * outW + x) * 4;
-          if (ix >= 0 && ix < W && iy >= 0 && iy < H) {
-            const srcIdx = (iy * W + ix) * 4;
-            outImg.data[dstIdx] = srcImg.data[srcIdx];
-            outImg.data[dstIdx+1] = srcImg.data[srcIdx+1];
-            outImg.data[dstIdx+2] = srcImg.data[srcIdx+2];
-            outImg.data[dstIdx+3] = 255;
-          }
-        }
-      }
-      oCtx.putImageData(outImg, 0, 0);
-      return { canvas: out, ctx: oCtx, width: outW, height: outH };
-    }
-
-    // A MATEMÁTICA CORRIGIDA BASEADA NA FOTO REAL
-    function detectBubbles(ctx, W, H, act) {
-      const img = ctx.getImageData(0, 0, W, H);
-      const data = img.data;
+    // NOVO MOTOR DE LEITURA (Leitura em Grade Baseada no QR)
+    function detectBubblesGrid(imgData, W, H, startX, startY, rectW, rectH, act) {
+      const data = imgData.data;
       const cols = act.columnsCount;
       const rows = Math.ceil(act.questionsCount / cols);
       const valid = OPTION_LETTERS.slice(0, act.optionsCount);
@@ -1559,48 +1498,41 @@
       const anomalies = [];
       const points = [];
 
-      // O quadrado tracejado (que recortamos) vai de 0 a 100%.
-      // As bolinhas começam um pouco abaixo do topo (por causa do cabeçalho) e terminam antes do rodapé.
-      const startY = H * 0.16; // Pula o cabeçalho
-      const endY = H * 0.88;   // Pula o rodapé
-      const rowH = (endY - startY) / rows;
+      // A área do quadrado tracejado (onde ficam as questões)
+      // Corresponde a ~65% da altura da folha, começando depois do cabeçalho.
+      const boxStartY = startY + (rectH * 0.28); // Pula o cabeçalho com o nome do aluno
+      const boxEndY = startY + (rectH * 0.92);   // Pula o rodapé
+      const usableH = boxEndY - boxStartY;
+      const rowH = usableH / rows;
 
-      const colW = W / cols; // Duas colunas dividem a tela ao meio
+      const colW = rectW / cols; // Largura de cada coluna
 
       for (let c = 0; c < cols; c++) {
         for (let r = 0; r < rows; r++) {
           const qIdx = c * rows + r; 
           if (qIdx >= act.questionsCount) break;
           
-          // Eixo X: A numeração fica na esquerda da coluna. As bolinhas começam em ~30% da coluna.
-          const bubbleAreaX = (c * colW) + (colW * 0.25);
-          const bubbleAreaW = colW * 0.65;
+          // Eixo X: Na imagem, a numeração fica na esquerda. As bolinhas começam em 25% da coluna.
+          const boxStartX = startX + (c * colW) + (colW * 0.25);
+          const bubbleAreaW = colW * 0.65; // Largura das 5 bolinhas
           const bubbleGap = bubbleAreaW / act.optionsCount;
-          const cy = startY + (r * rowH) + (rowH * 0.5);
+          const cy = boxStartY + (r * rowH) + (rowH * 0.5);
 
           let filled = [];
           for (let oi = 0; oi < act.optionsCount; oi++) {
-            // O "+ 0.5" garante que ele mire no centro exato da bolinha
-            const bx = bubbleAreaX + bubbleGap * (oi + 0.5);
+            const bx = boxStartX + bubbleGap * (oi + 0.5);
             
-            // Mede a tinta preta num raio seguro
-            const pct = measureBubbleFill(data, W, H, bx, cy, Math.min(rowH, colW) * 0.12); 
+            // Mede a tinta preta (raio de busca ajustado)
+            const pct = measureBubbleFill(data, W, H, bx, cy, Math.min(rowH * 0.25, colW * 0.10)); 
             const letter = valid[oi];
             points.push({ x: bx, y: cy, letter, qIdx, fill: pct });
             
-            if (pct > 0.25) filled.push({ letter, pct }); // 25% de tinta já marca
+            if (pct > 0.25) filled.push({ letter, pct });
           }
 
-          if (filled.length === 0) { 
-            answers[qIdx] = null; 
-            anomalies.push(qIdx); 
-          } else if (filled.length === 1) { 
-            answers[qIdx] = filled[0].letter; 
-          } else { 
-            // Achou mais de uma marcação
-            answers[qIdx] = filled.sort((a,b)=>b.pct - a.pct)[0].letter; 
-            anomalies.push(qIdx); 
-          }
+          if (filled.length === 0) { answers[qIdx] = null; anomalies.push(qIdx); } 
+          else if (filled.length === 1) { answers[qIdx] = filled[0].letter; } 
+          else { answers[qIdx] = filled.sort((a,b)=>b.pct - a.pct)[0].letter; anomalies.push(qIdx); }
         }
       }
       return { answers, anomalies, points };
@@ -1623,6 +1555,7 @@
       }
       return total > 0 ? dark / total : 0;
     }
+
     function drawOverlay(canvas, qrBox, bubblePoints, label) {
       const overlay = document.getElementById('omr-overlay-canvas'); if (!overlay) return;
       overlay.width = canvas.width; overlay.height = canvas.height; const ctx = overlay.getContext('2d'); ctx.clearRect(0, 0, overlay.width, overlay.height);
