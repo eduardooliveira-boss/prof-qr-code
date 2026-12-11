@@ -269,6 +269,19 @@
     }
   </style>
 
+  <!-- PLAYER DE MÚSICA DE FUNDO -->
+  <audio id="bg-music" loop preload="none">
+    <!-- Se o arquivo estiver na mesma pasta que o index.html, use apenas o nome. 
+         Se estiver em outra pasta, coloque o caminho (ex: assets/trilha-simples.mp3) -->
+    <source src="trilha-simples.mp3" type="audio/mpeg">
+    Seu navegador não suporta áudio.
+  </audio>
+
+  <!-- Botão Flutuante de Som -->
+  <button id="music-toggle" onclick="toggleMusic()" class="fixed top-4 right-4 z-50 p-3 rounded-full bg-slate-800/80 hover:bg-slate-700 text-white backdrop-blur-md border border-slate-600 shadow-lg transition-all flex items-center justify-center group" title="Ligar/Desligar Música">
+    <i data-lucide="volume-x" id="music-icon" class="w-5 h-5 text-slate-300 group-hover:text-emerald-400 transition-colors"></i>
+  </button>
+
   <!-- TELA DE LOGIN v2.3.3 -->
   <div id="view-login" class="min-h-screen flex flex-col lg:flex-row w-full">
     
@@ -1064,11 +1077,12 @@
         let initials = '??'; if (user && user.name) { const parts = user.name.trim().split(' ').filter(p => p.length > 0); initials = parts.map(p => p[0]).slice(0,2).join('').toUpperCase(); }
         document.getElementById('header-user-avatar').textContent = initials;
         document.getElementById('view-login').classList.add('hidden'); document.getElementById('view-register').classList.add('hidden');
+	document.getElementById('music-toggle').classList.add('hidden');
         const shell = document.getElementById('app-shell'); shell.classList.remove('hidden'); shell.classList.add('flex');
         setTimeout(() => { navigateTo('dashboard'); showToast(`Bem-vindo(a), ${user.name}!`, 'success'); }, 50);
       } catch (e) { console.error('Erro no enterPortal:', e); alert('Ocorreu um erro ao entrar. Recarregue a página.'); }
     }
-    function logout() { stopOMRCamera(); AuthProvider.clearSession(); state.user = null; document.getElementById('app-shell').classList.add('hidden'); document.getElementById('app-shell').classList.remove('flex'); document.getElementById('view-login').classList.remove('hidden'); document.getElementById('user-menu').classList.add('hidden'); refreshIcons(); }
+    function logout() { stopOMRCamera(); AuthProvider.clearSession(); state.user = null; document.getElementById('app-shell').classList.add('hidden'); document.getElementById('app-shell').classList.remove('flex'); document.getElementById('view-login').classList.remove('hidden'); document.getElementById('music-toggle').classList.remove('hidden'); document.getElementById('bg-music').pause(); document.getElementById('user-menu').classList.add('hidden'); refreshIcons(); }
 
     function openProfileModal() { if (!state.user || state.user.isDemo) { showToast('Faça cadastro real para editar perfil.', 'info'); return; } document.getElementById('profile-name').value = state.user.name || ''; document.getElementById('profile-email').value = state.user.email || ''; document.getElementById('profile-phone').value = state.user.phone || ''; document.getElementById('profile-school').value = state.user.school || ''; document.getElementById('profile-subjects').value = state.user.subjects || ''; const pref = state.user.contactPreference || 'email'; document.querySelectorAll('input[name="profile-contact-pref"]').forEach(r => r.checked = r.value === pref); document.getElementById('profile-modal').classList.remove('hidden'); document.getElementById('profile-modal').classList.add('flex'); document.getElementById('user-menu').classList.add('hidden'); refreshIcons(); }
     function closeProfileModal() { const m = document.getElementById('profile-modal'); m.classList.add('hidden'); m.classList.remove('flex'); }
@@ -1683,6 +1697,41 @@
     }
     function toggleTorch() {
       if (typeof showToast === 'function') showToast('Lanterna não suportada neste navegador.', 'warning');
+    }
+
+    // ============================================================
+    // CONTROLE DE MÚSICA DE FUNDO
+    // ============================================================
+    function toggleMusic() {
+      const audio = document.getElementById('bg-music');
+      const icon = document.getElementById('music-icon');
+      
+      if (!audio) return;
+
+      if (audio.paused) {
+        audio.volume = 0.3; // Volume em 30% para ser agradável e não assustar
+        const playPromise = audio.play();
+        
+        if (playPromise !== undefined) {
+          playPromise.then(() => {
+            // Música tocou com sucesso
+            icon.setAttribute('data-lucide', 'volume-2');
+            icon.classList.remove('text-slate-300');
+            icon.classList.add('text-emerald-400');
+            refreshIcons();
+          }).catch(e => {
+            console.warn('Falha ao tocar áudio:', e);
+            showToast('Seu navegador bloqueou o áudio.', 'warning');
+          });
+        }
+      } else {
+        // Pausar música
+        audio.pause();
+        icon.setAttribute('data-lucide', 'volume-x');
+        icon.classList.remove('text-emerald-400');
+        icon.classList.add('text-slate-300');
+        refreshIcons();
+      }
     }
 
     function init() {
