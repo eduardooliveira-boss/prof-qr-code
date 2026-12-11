@@ -5,6 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0f172a" />
   <title>Prof Qr Code — v2.4.0</title>
+  <script>
+    // Define a função globalmente antes do OpenCV terminar de carregar
+    window.cvReady = function() {
+      if (typeof cv !== 'undefined' && cv.Mat) {
+        const warn = document.getElementById('cv-loading-warning');
+        if (warn) warn.style.display = 'none';
+        console.log('OpenCV carregado com sucesso!');
+      } else {
+        setTimeout(window.cvReady, 100);
+      }
+    };
+  </script>
   <link rel="icon" href="data:,">
 
   <script src="https://cdn.tailwindcss.com/3.4.16"></script>
@@ -1511,20 +1523,12 @@
       return [ { id:'act-1', school:'E.E. Prof. Antônio Carlos', subject:'Matemática', className:'9º Ano B', title:'Avaliação Bimestral de Álgebra e Geometria', date:'2026-12-05', questionsCount:10, optionsCount:5, columnsCount:2, maxScore:10, officialKey:['A','C','B','D','E','A','B','D','C','E'], questionWeights:Array(10).fill(1), students:[{ id:'s-1', number:'01', status:'Ativo', name:'Ana Beatriz Souza', corrected:true, score:9.0, answers:['A','C','B','D','E','A','B','D','A','E'] },{ id:'s-2', number:'02', status:'Ativo', name:'Bruno Henrique Lima', corrected:true, score:4.0, answers:['B','C','A','D','C','A','E','D','A','B'] },{ id:'s-3', number:'03', status:'Ativo', name:'Camila Rodrigues Alves', corrected:true, score:8.0, answers:['A','C','B','A','E','A','B','D','C','A'] },{ id:'s-4', number:'04', status:'Ativo', name:'Daniel Oliveira Santos', corrected:true, score:6.0, answers:['A','B','B','D','C','A','B','A','C','B'] },{ id:'s-5', number:'05', status:'Ativo', name:'Eduarda Fernandes Costa', corrected:true, score:10.0, answers:['A','C','B','D','E','A','B','D','C','E'] },{ id:'s-6', number:'06', status:'Ativo', name:'Felipe Martins Rocha', corrected:false, score:null, answers:[] },{ id:'s-7', number:'07', status:'Ativo', name:'Gabriela Dias Pereira', corrected:false, score:null, answers:[] },{ id:'s-8', number:'08', status:'Ativo', name:'Lucas Gabriel Mendes', corrected:true, score:5.0, answers:['A','A','B','D','B','C','B','A','C','D'] }] } ];
     }
 
-    // ============================================================
+       // ============================================================
     // MÓDULO OPENCV (LEITURA OMR E CONFIGURAÇÃO)
     // ============================================================
     let cvReadyState = false;
-    window.cvReady = function() {
-      if (typeof cv !== 'undefined' && cv.Mat) {
-        cvReadyState = true;
-        const warn = document.getElementById('cv-loading-warning');
-        if (warn) warn.style.display = 'none';
-        console.log('OpenCV carregado com sucesso!');
-      } else {
-        setTimeout(window.cvReady, 100);
-      }
-    };
+    
+    // (A função window.cvReady que ficava aqui foi movida para o <head>)
 
     window.cvReady = function() {
       if (typeof cv !== 'undefined' && cv.Mat) {
