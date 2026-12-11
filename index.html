@@ -1558,7 +1558,8 @@
     }
 
     function exportGlobals() {
-      const fns = { handleLogin, handleRegister, quickDemoLogin, logout, showLogin, showRegister, openForgotModal, closeForgotModal, requestPasswordReset, confirmPasswordReset, openProfileModal, closeProfileModal, saveProfile, openPasswordModal, closePasswordModal, changePassword, toggleUserMenu, toggleMobileNav, openInNewTab, maskPhone, navigateTo, renderDashboard, resetDashboardFilters, startNewActivity, openActivityEdit, openActivityPrepare, openActivityOMR, openActivityStats, updateFormConfig, updateLivePreview, selectOfficialKey, updateWeight, clearOfficialKey, autoFillOfficialKey, saveActivityOnly, approveAndProceedToPrepare, downloadTemplateCSV, handleImportCSV, loadSampleStudents, addManualStudent, removeStudentFromActivity, setPreparePreviewTab, setPackingMode, savePrepareCSV, savePreparePDF, openPrintCenter, closePrintCenter, executePrintCenter, executeDownloadPDFFromModal, toggleOMRCamera, stopOMRCamera, switchOMRCamera, toggleTorch, captureAndProcessOMRFrame, handleOMRPhotoUpload, simulateCameraScan, selectScanCandidate, pickOMRAnswer, saveCurrentStudentScan, nextStudentScan, setReportSort, downloadReportCSV, downloadReportPDF, printFullReport, downloadQuestionAnalyticsCSV, downloadQuestionAnalyticsPDF, printQuestionAnalytics, openDeleteModal, closeDeleteModal, confirmDeleteActivity };
+
+      const fns = { toggleMusic, analyzeSheetOMR, handleLogin, handleRegister, quickDemoLogin, logout, showLogin, showRegister, openForgotModal, closeForgotModal, requestPasswordReset, confirmPasswordReset, openProfileModal, closeProfileModal, saveProfile, openPasswordModal, closePasswordModal, changePassword, toggleUserMenu, toggleMobileNav, openInNewTab, maskPhone, navigateTo, renderDashboard, resetDashboardFilters, startNewActivity, openActivityEdit, openActivityPrepare, openActivityOMR, openActivityStats, updateFormConfig, updateLivePreview, selectOfficialKey, updateWeight, clearOfficialKey, autoFillOfficialKey, saveActivityOnly, approveAndProceedToPrepare, downloadTemplateCSV, handleImportCSV, loadSampleStudents, addManualStudent, removeStudentFromActivity, setPreparePreviewTab, setPackingMode, savePrepareCSV, savePreparePDF, openPrintCenter, closePrintCenter, executePrintCenter, executeDownloadPDFFromModal, toggleOMRCamera, stopOMRCamera, switchOMRCamera, toggleTorch, captureAndProcessOMRFrame, handleOMRPhotoUpload, simulateCameraScan, selectScanCandidate, pickOMRAnswer, saveCurrentStudentScan, nextStudentScan, setReportSort, downloadReportCSV, downloadReportPDF, printFullReport, downloadQuestionAnalyticsCSV, downloadQuestionAnalyticsPDF, printQuestionAnalytics, openDeleteModal, closeDeleteModal, confirmDeleteActivity };
       for (const k in fns) { if (typeof fns[k] === 'function') { window[k] = fns[k]; } else { console.warn("Função não encontrada no escopo:", k); } }
     }
 
@@ -1734,6 +1735,19 @@
       }
     }
 
+    // ============================================================
+    // MÓDULO OPENCV (Restaurado)
+    // ============================================================
+    window.cvReady = function() {
+      if (typeof cv !== 'undefined' && cv.Mat) {
+        const warn = document.getElementById('cv-loading-warning');
+        if (warn) warn.style.display = 'none';
+        console.log('OpenCV carregado com sucesso!');
+      } else {
+        setTimeout(window.cvReady, 100);
+      }
+    };
+
     function init() {
       const stored = loadState(); state.activities = stored || buildSeedActivities(); if (!stored) persistState();
       checkEnvironment(); exportGlobals();
@@ -1742,19 +1756,7 @@
       const session = AuthProvider.getSession(); if (session) { const users = AuthProvider._loadUsers(); const user = users.find(u => u.email === session.email); if (user) { enterPortal(user); } else { AuthProvider.clearSession(); } }
       refreshIcons();
 
-      // PWA Cache
-      if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('data:text/javascript;base64,' + btoa(`
-          self.addEventListener('install', e => self.skipWaiting());
-          self.addEventListener('activate', e => self.clients.claim());
-          self.addEventListener('fetch', e => {
-            e.respondWith(caches.open('profqr-v232').then(cache => {
-              return fetch(e.request).then(res => { cache.put(e.request, res.clone()); return res; }).catch(() => cache.match(e.request));
-            }));
-          });
-        `)).catch(e => console.log('SW erro:', e));
-      }
-    }
+ 
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
     else init();
