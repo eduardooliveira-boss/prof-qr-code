@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0f172a" />
-  <title>Prof Qr Code — v2.3.2</title>
+  <title>Prof Qr Code — v2.4.0</title>
 
   <script src="https://cdn.tailwindcss.com/3.4.16"></script>
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
@@ -65,6 +65,20 @@
       #nav-modules { max-height: 0; overflow: hidden; transition: max-height 0.3s ease; }
       #nav-modules.open { max-height: 400px; }
     }
+
+    /* CSS Tela de Login Animada */
+    @keyframes scannerLine { 0% { transform: translateY(0); opacity: 0.8; } 50% { transform: translateY(180px); opacity: 1; } 100% { transform: translateY(0); opacity: 0.8; } }
+    @keyframes fillBubble1 { 0%, 20%, 100% { fill: transparent; } 40%, 80% { fill: #10b981; } }
+    @keyframes fillBubble2 { 0%, 40%, 100% { fill: transparent; } 60%, 80% { fill: #10b981; } }
+    @keyframes fillBubble3 { 0%, 10%, 100% { fill: transparent; } 30%, 80% { fill: #10b981; } }
+    @keyframes floatMockup { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-10px) rotate(0deg); } }
+    @keyframes typewriter { from { width: 0; } to { width: 100%; } }
+    .scanner-laser { animation: scannerLine 3s ease-in-out infinite; }
+    .bubble-anim-1 { animation: fillBubble1 3s ease-in-out infinite; }
+    .bubble-anim-2 { animation: fillBubble2 3s ease-in-out infinite; }
+    .bubble-anim-3 { animation: fillBubble3 3s ease-in-out infinite; }
+    .mockup-float { animation: floatMockup 6s ease-in-out infinite; }
+    .typewriter-text { overflow: hidden; white-space: nowrap; animation: typewriter 2s steps(30) 1s forwards; width: 0; }
   </style>
 </head>
 
@@ -79,6 +93,17 @@
     <span>Abrir em nova aba</span>
   </button>
 
+  <!-- PLAYER DE MÚSICA DE FUNDO -->
+  <audio id="bg-music" loop preload="none">
+    <source src="trilha-simples.mp3" type="audio/mpeg">
+    Seu navegador não suporta áudio.
+  </audio>
+
+  <button id="music-toggle" onclick="toggleMusic()" class="fixed top-4 right-4 z-50 p-3 rounded-full bg-slate-800/80 hover:bg-slate-700 text-white backdrop-blur-md border border-slate-600 shadow-lg transition-all flex items-center justify-center group" title="Ligar/Desligar Música">
+    <i data-lucide="volume-x" id="music-icon" class="w-5 h-5 text-slate-300 group-hover:text-emerald-400 transition-colors"></i>
+  </button>
+
+  <!-- MODAL IMPRESSÃO -->
   <div id="print-center-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
     <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-200 fade-in max-h-[92vh] overflow-y-auto">
       <div class="flex justify-between items-start mb-4">
@@ -103,6 +128,7 @@
     </div>
   </div>
 
+  <!-- MODAL EXCLUSÃO -->
   <div id="delete-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 fade-in">
       <div class="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mb-4"><i data-lucide="alert-triangle" class="w-6 h-6"></i></div>
@@ -115,6 +141,34 @@
     </div>
   </div>
 
+  <!-- MODAL BACKUP -->
+  <div id="backup-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 fade-in">
+      <div class="flex justify-between items-start mb-4">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">Backup de Dados</h3>
+          <p class="text-xs text-slate-500">Proteja suas provas e notas</p>
+        </div>
+        <button onclick="closeBackupModal()" class="text-slate-400 hover:text-slate-600 p-1" aria-label="Fechar"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-4">
+        <button onclick="exportBackupJSON()" class="w-full py-3 rounded-xl bg-navy-800 text-white font-semibold text-sm flex items-center justify-center gap-2 hover:bg-navy-900 transition-colors">
+          <i data-lucide="download" class="w-5 h-5"></i> Baixar Backup (.json)
+        </button>
+        <div class="relative flex py-2 items-center">
+            <div class="flex-grow border-t border-slate-200"></div>
+            <span class="flex-shrink-0 mx-4 text-slate-400 text-xs">ou</span>
+            <div class="flex-grow border-t border-slate-200"></div>
+        </div>
+        <label class="w-full py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer transition-colors">
+          <i data-lucide="upload" class="w-5 h-5"></i> Restaurar Backup
+          <input type="file" id="backup-upload-input" accept=".json" onchange="importBackupJSON(event)" class="hidden" />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL ESQUECI SENHA -->
   <div id="forgot-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 fade-in">
       <div class="flex justify-between items-start mb-4">
@@ -150,6 +204,7 @@
     </div>
   </div>
 
+  <!-- MODAL PERFIL -->
   <div id="profile-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
     <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 fade-in max-h-[92vh] overflow-y-auto">
       <div class="flex justify-between items-start mb-4">
@@ -181,14 +236,6 @@
             <label class="block text-xs font-semibold text-slate-600 mb-1">Disciplina(s)</label>
             <input type="text" id="profile-subjects" placeholder="Ex: Matemática, Física" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
           </div>
-          <div class="sm:col-span-2">
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Como prefere ser contatado</label>
-            <div class="flex flex-wrap gap-3 text-sm">
-              <label class="inline-flex items-center gap-1.5"><input type="radio" name="profile-contact-pref" value="email" class="w-4 h-4" /> <span>E-mail</span></label>
-              <label class="inline-flex items-center gap-1.5"><input type="radio" name="profile-contact-pref" value="whatsapp" class="w-4 h-4" /> <span>WhatsApp</span></label>
-              <label class="inline-flex items-center gap-1.5"><input type="radio" name="profile-contact-pref" value="both" class="w-4 h-4" /> <span>Ambos</span></label>
-            </div>
-          </div>
         </div>
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closeProfileModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 text-sm font-medium">Cancelar</button>
@@ -198,6 +245,7 @@
     </div>
   </div>
 
+  <!-- MODAL SENHA -->
   <div id="password-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 fade-in">
       <div class="flex justify-between items-start mb-4">
@@ -216,101 +264,25 @@
     </div>
   </div>
 
-    <!-- CSS EXCLUSIVO DA TELA DE LOGIN ANIMADA -->
-  <style>
-    /* Animação do Laser descendo */
-    @keyframes scannerLine {
-      0% { transform: translateY(0); opacity: 0.8; }
-      50% { transform: translateY(180px); opacity: 1; }
-      100% { transform: translateY(0); opacity: 0.8; }
-    }
-    
-    /* Animação das bolinhas sendo preenchidas */
-    @keyframes fillBubble1 { 
-      0%, 20%, 100% { fill: transparent; } 
-      40%, 80% { fill: #10b981; } 
-    }
-    @keyframes fillBubble2 { 
-      0%, 40%, 100% { fill: transparent; } 
-      60%, 80% { fill: #10b981; } 
-    }
-    @keyframes fillBubble3 { 
-      0%, 10%, 100% { fill: transparent; } 
-      30%, 80% { fill: #10b981; } 
-    }
-
-    /* Efeito flutuante para o mockup */
-    @keyframes floatMockup {
-      0%, 100% { transform: translateY(0) rotate(-2deg); }
-      50% { transform: translateY(-10px) rotate(0deg); }
-    }
-
-    .scanner-laser {
-      animation: scannerLine 3s ease-in-out infinite;
-    }
-    .bubble-anim-1 { animation: fillBubble1 3s ease-in-out infinite; }
-    .bubble-anim-2 { animation: fillBubble2 3s ease-in-out infinite; }
-    .bubble-anim-3 { animation: fillBubble3 3s ease-in-out infinite; }
-    
-    .mockup-float {
-      animation: floatMockup 6s ease-in-out infinite;
-    }
-
-    /* Efeito de digitação no título */
-    @keyframes typewriter {
-      from { width: 0; }
-      to { width: 100%; }
-    }
-    .typewriter-text {
-      overflow: hidden;
-      white-space: nowrap;
-      animation: typewriter 2s steps(30) 1s forwards;
-      width: 0;
-    }
-  </style>
-
-  <!-- PLAYER DE MÚSICA DE FUNDO -->
-  <audio id="bg-music" loop preload="none">
-    <!-- Se o arquivo estiver na mesma pasta que o index.html, use apenas o nome. 
-         Se estiver em outra pasta, coloque o caminho (ex: assets/trilha-simples.mp3) -->
-    <source src="trilha-simples.mp3" type="audio/mpeg">
-    Seu navegador não suporta áudio.
-  </audio>
-
-  <!-- Botão Flutuante de Som -->
-  <button id="music-toggle" onclick="toggleMusic()" class="fixed top-4 right-4 z-50 p-3 rounded-full bg-slate-800/80 hover:bg-slate-700 text-white backdrop-blur-md border border-slate-600 shadow-lg transition-all flex items-center justify-center group" title="Ligar/Desligar Música">
-    <i data-lucide="volume-x" id="music-icon" class="w-5 h-5 text-slate-300 group-hover:text-emerald-400 transition-colors"></i>
-  </button>
-
-  <!-- TELA DE LOGIN v2.3.3 -->
+  <!-- TELA DE LOGIN ANIMADA -->
   <div id="view-login" class="min-h-screen flex flex-col lg:flex-row w-full">
-    
-    <!-- Lado Esquerdo: Animação do Scanner -->
     <div class="lg:w-1/2 bg-gradient-to-br from-navy-900 via-navy-800 to-slate-900 text-white p-6 sm:p-10 lg:p-14 flex flex-col justify-between relative overflow-hidden">
-      
-      <!-- Efeitos de luz de fundo -->
       <div class="absolute -right-24 -top-24 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl"></div>
       <div class="absolute -left-24 -bottom-24 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl"></div>
-
-      <!-- Topo: Logo e Versão -->
       <div class="relative z-10 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
-          <div class="w-11 h-11 rounded-xl bg-emerald-500 flex items-center justify-center shadow-lg shadow-emerald-500/20">
-            <i data-lucide="qr-code" class="w-6 h-6 text-white"></i>
-          </div>
+          <div class="w-11 h-11 rounded-xl bg-emerald-500 flex items-center justify-center shadow-lg shadow-emerald-500/20"><i data-lucide="qr-code" class="w-6 h-6 text-white"></i></div>
           <div>
             <span class="font-extrabold text-xl tracking-tight">Prof <span class="text-emerald-400">Qr Code</span></span>
             <span class="block text-[11px] uppercase tracking-widest text-slate-400">Avaliação & Leitura Óptica</span>
           </div>
         </div>
         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-emerald-300 font-mono text-xs font-bold">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> v2.3.3
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> v2.4.0
         </span>
       </div>
 
-      <!-- Centro: Mockup Animado do Scanner -->
       <div class="relative z-10 my-8 lg:my-0 flex flex-col items-center justify-center w-full">
-        <!-- Texto de impacto -->
         <div class="text-center mb-8">
           <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold leading-tight">
             <span class="typewriter-text inline-block border-r-2 border-emerald-400 pr-1">Corrija provas em segundos.</span>
@@ -318,74 +290,30 @@
           <p class="text-slate-300 mt-3 text-sm sm:text-base max-w-md mx-auto">Gere folhas A4 com QR único, escaneie pela câmera com correção de perspectiva e análise por questão.</p>
         </div>
 
-        <!-- Mockup SVG Interativo -->
-        <div class="mockup-float relative w-full max-w-sm bg-white rounded-2xl shadow-2xl p-6 border border-slate-700/50 overflow-hidden" style="transform-style: preserve-3d;">
-          <!-- Cabeçalho fake do papel -->
+        <div class="mockup-float relative w-full max-w-sm bg-white rounded-2xl shadow-2xl p-6 border border-slate-700/50 overflow-hidden">
           <div class="flex justify-between items-center border-b border-slate-200 pb-3 mb-4">
             <div>
               <div class="text-[8px] font-bold text-emerald-600 uppercase">Prof Qr Code</div>
               <div class="text-xs font-bold text-slate-800">Avaliação Bimestral</div>
             </div>
-            <div class="w-8 h-8 bg-slate-900 rounded-sm flex items-center justify-center">
-              <i data-lucide="qr-code" class="w-6 h-6 text-white"></i>
-            </div>
+            <div class="w-8 h-8 bg-slate-900 rounded-sm flex items-center justify-center"><i data-lucide="qr-code" class="w-6 h-6 text-white"></i></div>
           </div>
-
-          <!-- Grade de bolinhas -->
           <div class="space-y-4 relative">
-            <!-- Linha do Laser -->
             <div class="scanner-laser absolute top-0 left-0 w-full h-1 bg-emerald-500 shadow-[0_0_15px_#10b981] z-20"></div>
-            
-            <!-- Simulação de 3 questões -->
-            <div class="flex items-center justify-between text-xs">
-              <span class="font-mono font-bold text-slate-400">01</span>
-              <div class="flex gap-2">
-                <svg width="16" height="16" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="#475569" stroke-width="2" fill="transparent" class="bubble-anim-1" /></svg>
-                <svg width="16" height="16" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="#475569" stroke-width="2" fill="transparent" /></svg>
-                <svg width="16" height="16" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="#475569" stroke-width="2" fill="transparent" /></svg>
-                <svg width="16" height="16" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="#475569" stroke-width="2" fill="transparent" /></svg>
-                <svg width="16" height="16" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="#475569" stroke-width="2" fill="transparent" /></svg>
-              </div>
-            </div>
-            
-            <div class="flex items-center justify-between text-xs">
-              <span class="font-mono font-bold text-slate-400">02</span>
-              <div class="flex gap-2">
-                <svg width="16" height="16" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="#475569" stroke-width="2" fill="transparent" /></svg>
-                <svg width="16" height="16" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="#475569" stroke-width="2" fill="transparent" class="bubble-anim-2" /></svg>
-                <svg width="16" height="16" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="#475569" stroke-width="2" fill="transparent" /></svg>
-                <svg width="16" height="16" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="#475569" stroke-width="2" fill="transparent" /></svg>
-                <svg width="16" height="16" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="#475569" stroke-width="2" fill="transparent" /></svg>
-              </div>
-            </div>
-
-            <div class="flex items-center justify-between text-xs">
-              <span class="font-mono font-bold text-slate-400">03</span>
-              <div class="flex gap-2">
-                <svg width="16" height="16" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="#475569" stroke-width="2" fill="transparent" /></svg>
-                <svg width="16" height="16" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="#475569" stroke-width="2" fill="transparent" /></svg>
-                <svg width="16" height="16" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="#475569" stroke-width="2" fill="transparent" class="bubble-anim-3" /></svg>
-                <svg width="16" height="16" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="#475569" stroke-width="2" fill="transparent" /></svg>
-                <svg width="16" height="16" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="#475569" stroke-width="2" fill="transparent" /></svg>
-              </div>
-            </div>
+            <div class="flex items-center justify-between text-xs"><span class="font-mono font-bold text-slate-400">01</span><div class="flex gap-2"><svg width="16" height="16" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="#475569" stroke-width="2" fill="transparent" class="bubble-anim-1" /></svg><svg width="16" height="16" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="#475569" stroke-width="2" fill="transparent" /></svg><svg width="16" height="16" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="#475569" stroke-width="2" fill="transparent" /></svg><svg width="16" height="16" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="#475569" stroke-width="2" fill="transparent" /></svg><svg width="16" height="16" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="#475569" stroke-width="2" fill="transparent" /></svg></div></div>
+            <div class="flex items-center justify-between text-xs"><span class="font-mono font-bold text-slate-400">02</span><div class="flex gap-2"><svg width="16" height="16" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="#475569" stroke-width="2" fill="transparent" /></svg><svg width="16" height="16" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="#475569" stroke-width="2" fill="transparent" class="bubble-anim-2" /></svg><svg width="16" height="16" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="#475569" stroke-width="2" fill="transparent" /></svg><svg width="16" height="16" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="#475569" stroke-width="2" fill="transparent" /></svg><svg width="16" height="16" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="#475569" stroke-width="2" fill="transparent" /></svg></div></div>
+            <div class="flex items-center justify-between text-xs"><span class="font-mono font-bold text-slate-400">03</span><div class="flex gap-2"><svg width="16" height="16" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="#475569" stroke-width="2" fill="transparent" /></svg><svg width="16" height="16" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="#475569" stroke-width="2" fill="transparent" /></svg><svg width="16" height="16" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="#475569" stroke-width="2" fill="transparent" class="bubble-anim-3" /></svg><svg width="16" height="16" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="#475569" stroke-width="2" fill="transparent" /></svg><svg width="16" height="16" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="#475569" stroke-width="2" fill="transparent" /></svg></div></div>
           </div>
-
-          <!-- Badge flutuante verde -->
-          <div class="absolute bottom-4 right-4 bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-1 rounded-md border border-emerald-300 flex items-center gap-1 shadow-sm">
-            <i data-lucide="check-circle" class="w-3 h-3"></i> Leitura: 3/3
-          </div>
+          <div class="absolute bottom-4 right-4 bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-1 rounded-md border border-emerald-300 flex items-center gap-1 shadow-sm"><i data-lucide="check-circle" class="w-3 h-3"></i> Leitura: 3/3</div>
         </div>
       </div>
 
-      <!-- Rodapé -->
       <div class="relative z-10 pt-4 border-t border-white/10 flex justify-between text-xs text-slate-300">
         <span><strong>Prof. Eduardo Oliveira</strong> — em fase de testes</span>
-        <span class="font-mono text-emerald-400">v2.3.3</span>
+        <span class="font-mono text-emerald-400">v2.4.0</span>
       </div>
     </div>
 
-    <!-- Lado Direito: Formulário -->
     <div class="lg:w-1/2 flex justify-center items-center p-6 sm:p-12 bg-white">
       <div class="w-full max-w-md">
         <h2 class="text-2xl font-bold text-slate-900 mb-1">Acesso ao Portal Docente</h2>
@@ -419,7 +347,7 @@
           <button type="button" onclick="quickDemoLogin()" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs flex items-center justify-center gap-2 transition-colors"><i data-lucide="zap" class="w-3.5 h-3.5 text-amber-500"></i> Acesso Rápido (Demonstração)</button>
         </div>
 
-        <p class="mt-6 text-center text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-3">Prof Qr Code v2.3.3 • <strong>Protótipo</strong> — autenticação client-side, não use senhas reais</p>
+        <p class="mt-6 text-center text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-3">Prof Qr Code v2.4.0 • <strong>Protótipo</strong> — autenticação client-side, não use senhas reais</p>
       </div>
     </div>
   </div>
@@ -437,7 +365,7 @@
         <h1 class="text-2xl sm:text-3xl font-extrabold leading-tight">Crie sua conta de professor.</h1>
         <p class="text-slate-300 mt-3 text-sm">Seus dados ficam no seu dispositivo (localStorage). Não há servidor — protótipo client-side.</p>
       </div>
-      <div class="relative z-10 pt-4 border-t border-white/10 text-xs text-slate-300">Prof. Eduardo Oliveira — v2.3.2</div>
+      <div class="relative z-10 pt-4 border-t border-white/10 text-xs text-slate-300">Prof. Eduardo Oliveira — v2.4.0</div>
     </div>
 
     <div class="lg:w-1/2 flex justify-center items-start sm:items-center p-6 sm:p-12 bg-white overflow-y-auto">
@@ -510,11 +438,12 @@
           <div class="flex items-center gap-1.5 flex-wrap">
             <span class="font-extrabold text-base sm:text-lg">Prof <span class="text-emerald-400">Qr Code</span></span>
             <span class="px-2 py-0.5 text-[10px] font-semibold uppercase bg-navy-800 text-slate-300 rounded-md border border-slate-700 hidden sm:inline">Painel</span>
-            <span class="px-1.5 py-0.5 text-[10px] font-mono font-semibold bg-emerald-500/20 text-emerald-300 rounded border border-emerald-500/30">v2.3.2</span>
+            <span class="px-1.5 py-0.5 text-[10px] font-mono font-semibold bg-emerald-500/20 text-emerald-300 rounded border border-emerald-500/30">v2.4.0</span>
           </div>
         </div>
 
         <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+          <button onclick="openBackupModal()" class="hidden sm:flex p-2 rounded-lg hover:bg-navy-800 text-slate-300 hover:text-white transition-colors" title="Backup de Dados"><i data-lucide="database" class="w-5 h-5"></i></button>
           <button id="user-menu-btn" onclick="toggleUserMenu()" class="flex items-center gap-2 p-1 rounded-lg hover:bg-navy-800 transition" aria-label="Menu do usuário">
             <div class="hidden md:block text-right">
               <p id="header-user-name" class="text-sm font-semibold leading-none">—</p>
@@ -528,6 +457,7 @@
         <div id="user-menu" class="hidden absolute right-2 top-14 mt-1 w-56 bg-white text-slate-800 rounded-xl shadow-xl border border-slate-200 z-40 py-1">
           <button onclick="openProfileModal()" class="w-full text-left px-4 py-2.5 text-sm hover:bg-slate-50 flex items-center gap-2"><i data-lucide="user" class="w-4 h-4 text-slate-500"></i> Meu perfil</button>
           <button onclick="openPasswordModal()" class="w-full text-left px-4 py-2.5 text-sm hover:bg-slate-50 flex items-center gap-2"><i data-lucide="key" class="w-4 h-4 text-slate-500"></i> Alterar senha</button>
+          <button onclick="openBackupModal()" class="w-full text-left px-4 py-2.5 text-sm hover:bg-slate-50 flex items-center gap-2"><i data-lucide="database" class="w-4 h-4 text-slate-500"></i> Backup</button>
           <div class="border-t border-slate-100 my-1"></div>
           <button onclick="logout()" class="w-full text-left px-4 py-2.5 text-sm hover:bg-red-50 text-red-600 flex items-center gap-2"><i data-lucide="log-out" class="w-4 h-4"></i> Sair</button>
         </div>
@@ -545,8 +475,6 @@
     </header>
 
     <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8">
-      <!-- Módulos HTML (Dashboard, Gabarito, Impressão, OMR, Relatórios) mantidos idênticos -->
-      <!-- (Para economizar espaço na mensagem, o HTML dos módulos 2 a 6 é o mesmo do arquivo anterior) -->
       <section id="module-dashboard" class="space-y-6 fade-in">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
@@ -864,7 +792,7 @@
 
     <footer class="bg-white border-t border-slate-200 py-4 px-4 text-xs text-slate-500 no-print mt-auto">
       <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between gap-2 text-center sm:text-left">
-        <span><strong class="text-slate-800">Prof Qr Code</strong> • <span class="font-mono text-emerald-700 font-bold">v2.3.2</span></span>
+        <span><strong class="text-slate-800">Prof Qr Code</strong> • <span class="font-mono text-emerald-700 font-bold">v2.4.0</span></span>
         <span>Prof. Eduardo Oliveira — fase de testes</span>
       </div>
     </footer>
@@ -875,7 +803,7 @@
     'use strict';
 
     const APP_NAME = 'Prof Qr Code';
-    const APP_VERSION = 'v2.3.2';
+    const APP_VERSION = 'v2.4.0';
     const APP_CREDITS = 'Elaborado por: Professor Eduardo Oliveira, em fase de testes.';
     const FOOTER_SIGNATURE = `${APP_NAME} (${APP_VERSION}) — ${APP_CREDITS}`;
     const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E'];
@@ -1077,12 +1005,13 @@
         let initials = '??'; if (user && user.name) { const parts = user.name.trim().split(' ').filter(p => p.length > 0); initials = parts.map(p => p[0]).slice(0,2).join('').toUpperCase(); }
         document.getElementById('header-user-avatar').textContent = initials;
         document.getElementById('view-login').classList.add('hidden'); document.getElementById('view-register').classList.add('hidden');
-	document.getElementById('music-toggle').classList.add('hidden');
+        document.getElementById('music-toggle').classList.add('hidden');
+        document.getElementById('bg-music').pause();
         const shell = document.getElementById('app-shell'); shell.classList.remove('hidden'); shell.classList.add('flex');
         setTimeout(() => { navigateTo('dashboard'); showToast(`Bem-vindo(a), ${user.name}!`, 'success'); }, 50);
       } catch (e) { console.error('Erro no enterPortal:', e); alert('Ocorreu um erro ao entrar. Recarregue a página.'); }
     }
-    function logout() { stopOMRCamera(); AuthProvider.clearSession(); state.user = null; document.getElementById('app-shell').classList.add('hidden'); document.getElementById('app-shell').classList.remove('flex'); document.getElementById('view-login').classList.remove('hidden'); document.getElementById('music-toggle').classList.remove('hidden'); document.getElementById('bg-music').pause(); document.getElementById('user-menu').classList.add('hidden'); refreshIcons(); }
+    function logout() { stopOMRCamera(); AuthProvider.clearSession(); state.user = null; document.getElementById('app-shell').classList.add('hidden'); document.getElementById('app-shell').classList.remove('flex'); document.getElementById('view-login').classList.remove('hidden'); document.getElementById('music-toggle').classList.remove('hidden'); document.getElementById('user-menu').classList.add('hidden'); refreshIcons(); }
 
     function openProfileModal() { if (!state.user || state.user.isDemo) { showToast('Faça cadastro real para editar perfil.', 'info'); return; } document.getElementById('profile-name').value = state.user.name || ''; document.getElementById('profile-email').value = state.user.email || ''; document.getElementById('profile-phone').value = state.user.phone || ''; document.getElementById('profile-school').value = state.user.school || ''; document.getElementById('profile-subjects').value = state.user.subjects || ''; const pref = state.user.contactPreference || 'email'; document.querySelectorAll('input[name="profile-contact-pref"]').forEach(r => r.checked = r.value === pref); document.getElementById('profile-modal').classList.remove('hidden'); document.getElementById('profile-modal').classList.add('flex'); document.getElementById('user-menu').classList.add('hidden'); refreshIcons(); }
     function closeProfileModal() { const m = document.getElementById('profile-modal'); m.classList.add('hidden'); m.classList.remove('flex'); }
@@ -1237,7 +1166,6 @@
     function calculateOptimalPerSheet(act) {
       if (state.packingMode !== 'auto') return parseInt(state.packingMode, 10) || 2;
       const rowsPerCol = Math.ceil(act.questionsCount / act.columnsCount);
-      // Otimização de espaço: coloca 4 por folha se a prova for curta
       if (rowsPerCol <= 10 && act.columnsCount <= 2) return 4; 
       if (rowsPerCol <= 20) return 2;
       return 1;
@@ -1249,7 +1177,6 @@
       const perCol = Math.ceil(act.questionsCount / cols);
       const qrPayload = `PROFQRCODE|${act.id}|${idx}|${student.number}`;
       
-      // Tamanho do QR Code (Aumentado para leitura fácil)
       const qrSize = perSheet===4?55:perSheet===2?65:80;
       const bSize = perSheet===4?12:perSheet===2?14:16;
       const fs = perSheet===4?8:perSheet===2?9:10;
@@ -1265,7 +1192,6 @@
         colsHTML += `<div style="flex:1;min-width:0;border:1px solid #cbd5e1;border-radius:5px;padding:4px 5px;background:#fff">${rows}</div>`;
       }
 
-      // 4 ÂNCORAS PRETAS GRANDES
       return `<div style="border:1.5px dashed #64748b;border-radius:8px;padding:8px 10px;background:#fff;position:relative;break-inside:avoid;page-break-inside:avoid;box-sizing:border-box">
         <div style="position:absolute;top:2px;left:2px;width:24px;height:24px;background:#000;display:block;z-index:10;"></div>
         <div style="position:absolute;top:2px;right:2px;width:24px;height:24px;background:#000;display:block;z-index:10;"></div>
@@ -1553,14 +1479,35 @@
     function closeDeleteModal() { const m = document.getElementById('delete-modal'); m.classList.add('hidden'); m.classList.remove('flex'); }
     function confirmDeleteActivity() { const act = getActiveActivity(); if (!act) { closeDeleteModal(); return; } state.activities = state.activities.filter(a => a.id !== act.id); state.activeActivityId = state.activities.length ? state.activities[0].id : null; persistState(); closeDeleteModal(); showToast('Atividade excluída.', 'info'); navigateTo('dashboard'); }
 
+    // ============================================================
+    // MÚSICA DE FUNDO
+    // ============================================================
+    window.toggleMusic = function() {
+      const audio = document.getElementById('bg-music');
+      const icon = document.getElementById('music-icon');
+      if (!audio) return;
+      if (audio.paused) {
+        audio.volume = 0.3;
+        audio.play().then(() => {
+          icon.setAttribute('data-lucide', 'volume-2');
+          icon.classList.remove('text-slate-300');
+          icon.classList.add('text-emerald-400');
+          refreshIcons();
+        }).catch(e => {
+          console.warn('Falha ao tocar áudio:', e);
+          showToast('O navegador bloqueou o áudio. Clique novamente.', 'warning');
+        });
+      } else {
+        audio.pause();
+        icon.setAttribute('data-lucide', 'volume-x');
+        icon.classList.remove('text-emerald-400');
+        icon.classList.add('text-slate-300');
+        refreshIcons();
+      }
+    };
+
     function buildSeedActivities() {
       return [ { id:'act-1', school:'E.E. Prof. Antônio Carlos', subject:'Matemática', className:'9º Ano B', title:'Avaliação Bimestral de Álgebra e Geometria', date:'2026-12-05', questionsCount:10, optionsCount:5, columnsCount:2, maxScore:10, officialKey:['A','C','B','D','E','A','B','D','C','E'], questionWeights:Array(10).fill(1), students:[{ id:'s-1', number:'01', status:'Ativo', name:'Ana Beatriz Souza', corrected:true, score:9.0, answers:['A','C','B','D','E','A','B','D','A','E'] },{ id:'s-2', number:'02', status:'Ativo', name:'Bruno Henrique Lima', corrected:true, score:4.0, answers:['B','C','A','D','C','A','E','D','A','B'] },{ id:'s-3', number:'03', status:'Ativo', name:'Camila Rodrigues Alves', corrected:true, score:8.0, answers:['A','C','B','A','E','A','B','D','C','A'] },{ id:'s-4', number:'04', status:'Ativo', name:'Daniel Oliveira Santos', corrected:true, score:6.0, answers:['A','B','B','D','C','A','B','A','C','B'] },{ id:'s-5', number:'05', status:'Ativo', name:'Eduarda Fernandes Costa', corrected:true, score:10.0, answers:['A','C','B','D','E','A','B','D','C','E'] },{ id:'s-6', number:'06', status:'Ativo', name:'Felipe Martins Rocha', corrected:false, score:null, answers:[] },{ id:'s-7', number:'07', status:'Ativo', name:'Gabriela Dias Pereira', corrected:false, score:null, answers:[] },{ id:'s-8', number:'08', status:'Ativo', name:'Lucas Gabriel Mendes', corrected:true, score:5.0, answers:['A','A','B','D','B','C','B','A','C','D'] }] } ];
-    }
-
-    function exportGlobals() {
-
-      const fns = { toggleMusic, analyzeSheetOMR, handleLogin, handleRegister, quickDemoLogin, logout, showLogin, showRegister, openForgotModal, closeForgotModal, requestPasswordReset, confirmPasswordReset, openProfileModal, closeProfileModal, saveProfile, openPasswordModal, closePasswordModal, changePassword, toggleUserMenu, toggleMobileNav, openInNewTab, maskPhone, navigateTo, renderDashboard, resetDashboardFilters, startNewActivity, openActivityEdit, openActivityPrepare, openActivityOMR, openActivityStats, updateFormConfig, updateLivePreview, selectOfficialKey, updateWeight, clearOfficialKey, autoFillOfficialKey, saveActivityOnly, approveAndProceedToPrepare, downloadTemplateCSV, handleImportCSV, loadSampleStudents, addManualStudent, removeStudentFromActivity, setPreparePreviewTab, setPackingMode, savePrepareCSV, savePreparePDF, openPrintCenter, closePrintCenter, executePrintCenter, executeDownloadPDFFromModal, toggleOMRCamera, stopOMRCamera, switchOMRCamera, toggleTorch, captureAndProcessOMRFrame, handleOMRPhotoUpload, simulateCameraScan, selectScanCandidate, pickOMRAnswer, saveCurrentStudentScan, nextStudentScan, setReportSort, downloadReportCSV, downloadReportPDF, printFullReport, downloadQuestionAnalyticsCSV, downloadQuestionAnalyticsPDF, printQuestionAnalytics, openDeleteModal, closeDeleteModal, confirmDeleteActivity };
-      for (const k in fns) { if (typeof fns[k] === 'function') { window[k] = fns[k]; } else { console.warn("Função não encontrada no escopo:", k); } }
     }
 
     // ============================================================
@@ -1671,9 +1618,8 @@
           let questionBubbles = lineData.slice(0, options);
           let filled = [];
           questionBubbles.forEach((b, i) => {
-            // Ajuste de sensibilidade: 35% de tinta já conta como preenchido
             const areaExterna = b.w * b.h;
-            const areaInterna = (b.w - 6) * (b.h - 6); // Margem menor para ser mais tolerante
+            const areaInterna = (b.w - 6) * (b.h - 6);
             const fillRatio = areaInterna / areaExterna;
             if (fillRatio > 0.35) filled.push({ letter: valid[i], pct: fillRatio });
           });
@@ -1688,7 +1634,7 @@
       return { answers, anomalies };
     }
 
-    // Configuração de detecção de toque e camera contínua
+    // Função de segurança para a câmera não quebrar o site se estiver faltando
     function switchOMRCamera() {
       if (typeof state !== 'undefined' && state.cameraFacingMode) {
         state.cameraFacingMode = state.cameraFacingMode === 'environment' ? 'user' : 'environment';
@@ -1700,53 +1646,36 @@
       if (typeof showToast === 'function') showToast('Lanterna não suportada neste navegador.', 'warning');
     }
 
-    // ============================================================
-    // CONTROLE DE MÚSICA DE FUNDO
-    // ============================================================
-    function toggleMusic() {
-      const audio = document.getElementById('bg-music');
-      const icon = document.getElementById('music-icon');
-      
-      if (!audio) return;
-
-      if (audio.paused) {
-        audio.volume = 0.3; // Volume em 30% para ser agradável e não assustar
-        const playPromise = audio.play();
-        
-        if (playPromise !== undefined) {
-          playPromise.then(() => {
-            // Música tocou com sucesso
-            icon.setAttribute('data-lucide', 'volume-2');
-            icon.classList.remove('text-slate-300');
-            icon.classList.add('text-emerald-400');
-            refreshIcons();
-          }).catch(e => {
-            console.warn('Falha ao tocar áudio:', e);
-            showToast('Seu navegador bloqueou o áudio.', 'warning');
-          });
+    function exportGlobals() {
+      const fns = { 
+        toggleMusic, // <-- Adicionado
+        analyzeSheetOMR, // <-- Adicionado
+        handleLogin, handleRegister, quickDemoLogin, logout, showLogin, showRegister, 
+        openForgotModal, closeForgotModal, requestPasswordReset, confirmPasswordReset, 
+        openProfileModal, closeProfileModal, saveProfile, openPasswordModal, closePasswordModal, 
+        changePassword, toggleUserMenu, toggleMobileNav, openInNewTab, maskPhone, 
+        navigateTo, renderDashboard, resetDashboardFilters, startNewActivity, 
+        openActivityEdit, openActivityPrepare, openActivityOMR, openActivityStats, 
+        updateFormConfig, updateLivePreview, selectOfficialKey, updateWeight, 
+        clearOfficialKey, autoFillOfficialKey, saveActivityOnly, approveAndProceedToPrepare, 
+        downloadTemplateCSV, handleImportCSV, loadSampleStudents, addManualStudent, 
+        removeStudentFromActivity, setPreparePreviewTab, setPackingMode, 
+        savePrepareCSV, savePreparePDF, openPrintCenter, closePrintCenter, 
+        executePrintCenter, executeDownloadPDFFromModal, toggleOMRCamera, stopOMRCamera, 
+        switchOMRCamera, toggleTorch, captureAndProcessOMRFrame, handleOMRPhotoUpload, 
+        simulateCameraScan, selectScanCandidate, pickOMRAnswer, saveCurrentStudentScan, 
+        nextStudentScan, setReportSort, downloadReportCSV, downloadReportPDF, printFullReport, 
+        downloadQuestionAnalyticsCSV, downloadQuestionAnalyticsPDF, printQuestionAnalytics, 
+        openDeleteModal, closeDeleteModal, confirmDeleteActivity 
+      };
+      for (const k in fns) {
+        if (typeof fns[k] === 'function') {
+          window[k] = fns[k];
+        } else {
+          console.warn("Função não encontrada no escopo:", k);
         }
-      } else {
-        // Pausar música
-        audio.pause();
-        icon.setAttribute('data-lucide', 'volume-x');
-        icon.classList.remove('text-emerald-400');
-        icon.classList.add('text-slate-300');
-        refreshIcons();
       }
     }
-
-    // ============================================================
-    // MÓDULO OPENCV (Restaurado)
-    // ============================================================
-    window.cvReady = function() {
-      if (typeof cv !== 'undefined' && cv.Mat) {
-        const warn = document.getElementById('cv-loading-warning');
-        if (warn) warn.style.display = 'none';
-        console.log('OpenCV carregado com sucesso!');
-      } else {
-        setTimeout(window.cvReady, 100);
-      }
-    };
 
     function init() {
       const stored = loadState(); state.activities = stored || buildSeedActivities(); if (!stored) persistState();
@@ -1755,8 +1684,7 @@
       document.addEventListener('click', e => { const menu = document.getElementById('user-menu'); const btn = document.getElementById('user-menu-btn'); if (menu && !menu.classList.contains('hidden') && !menu.contains(e.target) && !btn.contains(e.target)) { menu.classList.add('hidden'); } });
       const session = AuthProvider.getSession(); if (session) { const users = AuthProvider._loadUsers(); const user = users.find(u => u.email === session.email); if (user) { enterPortal(user); } else { AuthProvider.clearSession(); } }
       refreshIcons();
-
- 
+    }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
     else init();
