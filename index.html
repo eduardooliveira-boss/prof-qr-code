@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0f172a" />
   <title>Prof Qr Code — v2.4.0</title>
+  <link rel="icon" href="data:,">
 
   <script src="https://cdn.tailwindcss.com/3.4.16"></script>
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
@@ -1525,6 +1526,16 @@
       }
     };
 
+    window.cvReady = function() {
+      if (typeof cv !== 'undefined' && cv.Mat) {
+        const warn = document.getElementById('cv-loading-warning');
+        if (warn) warn.style.display = 'none';
+        console.log('OpenCV carregado com sucesso!');
+      } else {
+        setTimeout(window.cvReady, 100);
+      }
+    };
+
     window.analyzeSheetOMR = function(canvas, ctx) {
       const W = canvas.width, H = canvas.height; const act = getActiveActivity();
       if (!act) return { success: false, reason: 'Nenhuma atividade.' };
@@ -1644,6 +1655,33 @@
     }
     function toggleTorch() {
       if (typeof showToast === 'function') showToast('Lanterna não suportada neste navegador.', 'warning');
+    }
+
+    // Função que faltava para renderizar a lista de impressão (Módulo 4)
+    function renderPrepareModule() {
+      const act = getActiveActivity(); if (!act) return;
+      document.getElementById('prepare-subtitle').textContent = `${act.title} • ${act.className}`;
+      document.getElementById('prepare-student-count').textContent = act.students.length;
+      const list = document.getElementById('prepare-student-list');
+      if (!act.students.length) list.innerHTML = `<div class="p-4 text-xs text-slate-400 text-center">Nenhum aluno.</div>`;
+      else list.innerHTML = act.students.map(st => `
+        <div class="px-3 py-2 flex items-center justify-between gap-2 text-xs hover:bg-slate-50">
+          <div class="min-w-0">
+            <span class="font-mono font-bold text-slate-500 mr-1.5">${escapeHTML(st.number)}</span>
+            <span class="font-semibold text-slate-800 truncate">${escapeHTML(st.name)}</span>
+            <span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] ${st.status==='Ativo'?'bg-emerald-50 text-emerald-700':'bg-amber-50 text-amber-700'}">${escapeHTML(st.status)}</span>
+          </div>
+          <button onclick="removeStudentFromActivity('${st.id}')" class="text-slate-400 hover:text-red-600 p-1 shrink-0"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+        </div>`).join('');
+      renderPreparePreviewArea();
+      refreshIcons();
+    }
+
+    // Função que faltava para limpar a tela da câmera (Módulo 5)
+    function clearOverlay() {
+      const overlay = document.getElementById('omr-overlay-canvas'); if (!overlay) return;
+      const ctx = overlay.getContext('2d');
+      ctx.clearRect(0, 0, overlay.width, overlay.height);
     }
 
     function exportGlobals() {
